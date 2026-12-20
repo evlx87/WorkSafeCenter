@@ -37,11 +37,18 @@ class LoginRequiredMiddleware:
             '/trainings/',
         )
 
+        if not request.path.startswith('/accounts/login') and request.path.startswith('/accounts/'):
+            login_url = '/accounts/login/'
+            return redirect(f'{login_url}?next={request.path}')
+
         if (
             request.user.is_authenticated
             or request.path == login_url
             or request.path.startswith(excluded_prefixes)
         ):
             return self.get_response(request)
+
+        if not request.path.startswith('/accounts/login') and request.path.startswith('/accounts/'):
+            return redirect(f'{login_url}?next={request.path}')
 
         return redirect(f'{login_url}?next={request.path}')

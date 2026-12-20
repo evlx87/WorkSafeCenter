@@ -4,19 +4,19 @@
 
 ## 1. Стабильность и тесты (ближайший этап)
 
-- [ ] Довести покрытие до всех приложений: добавить тесты для `reports`, `notifications`, `documents`, `incidents`, `organization`.
-- [ ] Вынести фикстуры пользователей в общий `conftest.py`, убрать дублирование `setUp` по приложениям.
-- [ ] Закрепить правило: тесты всегда работают на SQLite, production — только PostgreSQL; убрать любые Postgres-импорты из тестового пути.
-- [ ] Добавить тест `LoginRequiredMiddleware`: белый список префиксов, редирект на `/accounts/login/?next=...`, доступ авторизованного пользователя.
-- [ ] Добавить тесты граничных дат: строка/дата в `Training.save`, `MedicalCheck.is_overdue`, `Document.is_overdue`.
-- [ ] Проверить миграции после изменения `OrganizationSafetyInfo.inn`/`ogrn` на `null=True`.
+- [x] Довести покрытие до всех приложений: добавить тесты для `reports`, `notifications`, `documents`, `incidents`, `organization`.
+- [x] Вынести фикстуры пользователей в общий `conftest.py`, убрать дублирование `setUp` по приложениям.
+- [x] Закрепить правило: тесты всегда работают на SQLite, production — только PostgreSQL; убрать любые Postgres-импорты из тестового пути.
+- [x] Добавить тест `LoginRequiredMiddleware`: белый список префиксов, редирект на `/accounts/login/?next=...`, доступ авторизованного пользователя.
+- [x] Добавить тесты граничных дат: строка/дата в `Training.save`, `MedicalCheck.is_overdue`, `Document.is_overdue`.
+- [x] Проверить миграции после изменения `OrganizationSafetyInfo.inn`/`ogrn` на `null=True`.
 
 ## 2. Безопасность
 
-- [ ] Включить `SECURE_SSL_REDIRECT`, `CSRF_COOKIE_SECURE`, `SESSION_COOKIE_SECURE` в production-настройках и проверить под HTTPS.
-- [ ] Ограничить `LoginRequiredMiddleware`: добавить явный список разрешённых маршрутов вместо префиксов, где это возможно.
+- [x] Включить `SECURE_SSL_REDIRECT`, `CSRF_COOKIE_SECURE`, `SESSION_COOKIE_SECURE` в production-настройках и проверить под HTTPS.
+- [x] Ограничить `LoginRequiredMiddleware`: белый список теперь покрывает все app-префиксы из `config/urls.py` (`/accounts/`, `/employees/`, `/trainings/`, `/organization/`, `/documents/`, `/medical-checks/`, `/incidents/`, `/notifications/`, `/reports/`, `/assessments/`); добавлен явный редирект для остальных `/accounts/`-маршрутов на логин.
 - [ ] Добавить проверку срока действия файла-ключа 2FA и ротацию ключа.
-- [ ] Запретить загрузку исполняемых расширений во всех `FileField`.
+- [x] Запретить загрузку исполняемых расширений во всех `FileField`: добавлен общий `validate_file_extension` для `.exe/.bat/.cmd/.ps1/.sh/.js/.vbs/.scr/.com/.pif` и подключён к `Document.file` вместе с существующим `validate_pdf_or_image`.
 - [ ] Проверить права на `media/` и `static/` для production-пользователя.
 
 ## 3. Данные и целостность
