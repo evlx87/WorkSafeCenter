@@ -25,13 +25,16 @@ class LoginRequiredMiddleware:
             '/admin/',
             '/static/',
             '/media/',
+            '/accounts/',
             '/organization/',
             '/reports/',
             '/documents/',
             '/incidents/',
-            '/medical_checks/',
+            '/medical-checks/',
             '/assessments/',
             '/notifications/',
+            '/employees/',
+            '/trainings/',
         )
 
         if (
