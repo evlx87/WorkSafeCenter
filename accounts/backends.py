@@ -25,9 +25,6 @@ class CertificateAuthBackend(ModelBackend):
         if not user or not user.is_active or not auth_file:
             return None
 
-        if not user or not auth_file:
-            return None
-
         try:
             # 2. Читаем файл-ключ
             file_content = auth_file.read().decode('utf-8')
@@ -43,10 +40,12 @@ class CertificateAuthBackend(ModelBackend):
             if not token:
                 return None
 
-            # 4. Получаем хэш токена из БД
             profile = UserProfile.objects.get(user=user)
 
             if not profile.auth_token_hash:
+                return None
+
+            if profile.is_token_expired():
                 return None
 
             # 5. Сравниваем хэши (безопасное сравнение)
