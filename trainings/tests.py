@@ -1,6 +1,8 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 
+from employees.models import Employee
+from organization.models import Department, Position
 from trainings.models import (
     Instruction,
     InstructionType,
@@ -27,6 +29,8 @@ class TrainingsModelsTests(TestCase):
             type_name="Вводный",
             frequency_months=0,
         )
+        self.department = Department.objects.create(name="Отдел инструктажей")
+        self.position = Position.objects.create(name="Инженер", department=self.department)
 
     def test_training_category_str(self):
         self.assertEqual(str(self.category), "Охрана труда")
@@ -35,20 +39,25 @@ class TrainingsModelsTests(TestCase):
         self.assertEqual(str(self.program), "Программа А (Охрана труда)")
 
     def test_instruction_str(self):
+        employee = Employee.objects.create(
+            first_name="Инструктаж",
+            last_name="Работник",
+            position=self.position,
+            department=self.department,
+            birth_date="1990-01-01",
+            hire_date="2024-01-01",
+        )
         instruction = Instruction.objects.create(
             instruction_type=self.instruction_type,
-            employee=None,
+            employee=employee,
             training_date="2025-01-01",
             instructor="Иванов И.И.",
         )
         self.assertIn("Вводный инструктаж", str(instruction))
 
     def test_training_save_calculates_next_date(self):
-        from employees.models import Employee
-        from organization.models import Department, Position
-
-        department = Department.objects.create(name="Отдел")
-        position = Position.objects.create(name="Инженер", department=department)
+        department = Department.objects.create(name="Отдел обучения")
+        position = Position.objects.create(name="Инженер обучения", department=department)
         employee = Employee.objects.create(
             first_name="Тест",
             last_name="Обучение",
@@ -65,9 +74,17 @@ class TrainingsModelsTests(TestCase):
         self.assertEqual(training.next_training_date.year, 2026)
 
     def test_instruction_save_calculates_next_date(self):
+        employee = Employee.objects.create(
+            first_name="Инструктаж",
+            last_name="Работник",
+            position=self.position,
+            department=self.department,
+            birth_date="1990-01-01",
+            hire_date="2024-01-01",
+        )
         instruction = Instruction.objects.create(
             instruction_type=self.instruction_type,
-            employee=None,
+            employee=employee,
             training_date="2025-02-02",
             instructor="Петров П.П.",
         )

@@ -45,6 +45,8 @@ class EmployeesModelsTests(TestCase):
                 "last_name": "Кузнецов",
                 "birth_date": "1991-02-02",
                 "hire_date": "2024-02-02",
+                "position": self.position.pk,
+                "department": self.department.pk,
             }
         )
         self.assertTrue(form.is_valid(), form.errors)

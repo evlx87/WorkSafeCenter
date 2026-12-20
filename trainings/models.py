@@ -384,10 +384,16 @@ class Training(models.Model):
         return base_freq
 
     def save(self, *args, **kwargs):
+        training_date = self.training_date
+        if isinstance(training_date, str):
+            from datetime import date
+
+            training_date = date.fromisoformat(training_date)
         effective_freq = self.get_effective_frequency()
         if effective_freq > 0:
             from dateutil.relativedelta import relativedelta
-            self.next_training_date = self.training_date + relativedelta(months=effective_freq)
+
+            self.next_training_date = training_date + relativedelta(months=effective_freq)
         else:
             self.next_training_date = None
         super().save(*args, **kwargs)

@@ -69,7 +69,9 @@ class OrganizationSafetyInfo(models.Model):
         max_length=12,
         verbose_name="ИНН",
         unique=True,
-        blank=True
+        blank=True,
+        default="",
+        null=True
     )
     kpp = models.CharField(
         max_length=9,
@@ -81,7 +83,9 @@ class OrganizationSafetyInfo(models.Model):
         max_length=15,
         verbose_name="ОГРН",
         unique=True,
-        blank=True
+        blank=True,
+        default="",
+        null=True
     )
     address_legal = models.CharField(
         max_length=255,
@@ -200,6 +204,8 @@ class Site(models.Model):
     organization = models.ForeignKey(
         OrganizationSafetyInfo,
         on_delete=models.CASCADE,
+        null=True,
+        blank=True,
         verbose_name="Организация",
         related_name="sites")
     name = models.CharField(

@@ -105,7 +105,12 @@ def _check_instructions(employee, today):
 
     # Вводный инструктаж (обязателен для всех в течение 60 дней)
     if employee.hire_date:
-        days_since_hire = (today - employee.hire_date).days
+        from datetime import date
+
+        hire_date = employee.hire_date
+        if isinstance(hire_date, str):
+            hire_date = date.fromisoformat(hire_date)
+        days_since_hire = (today - hire_date).days
         if days_since_hire <= 60:
             intro_types = InstructionType.objects.filter(
                 type_name__icontains='Вводный'

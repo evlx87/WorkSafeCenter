@@ -6,10 +6,13 @@ from organization.models import Department, Position, Site
 
 class AssessmentsModelsTests(TestCase):
     def setUp(self):
+        from organization.models import OrganizationSafetyInfo
+
         self.department = Department.objects.create(name="Цех №1")
         self.position = Position.objects.create(name="Оператор", department=self.department)
+        self.organization = OrganizationSafetyInfo.objects.create(name_full="ООО Тест оценки")
         self.site = Site.objects.create(
-            organization=None,
+            organization=self.organization,
             name="Площадка А",
             address="ул. Тестовая, 1",
             ot_responsible_name="Иванов И.И.",
@@ -24,10 +27,20 @@ class AssessmentsModelsTests(TestCase):
         self.assertIn("РМ-001", str(workplace))
 
     def test_sout_status_not_conducted(self):
+        from organization.models import OrganizationSafetyInfo
+
+        organization = OrganizationSafetyInfo.objects.create(name_full="ООО СОУТ тест", inn="770000000001", ogrn="1027700000003")
+        site = Site.objects.create(
+            organization=organization,
+            name="Площадка СОУТ",
+            address="ул. СОУТ, 1",
+            ot_responsible_name="Иванов И.И.",
+        )
+        position = Position.objects.create(name="Оператор СОУТ 2", department=self.department)
         workplace = Workplace.objects.create(
             number="РМ-002",
-            position=self.position,
-            site=self.site,
+            position=position,
+            site=site,
         )
         self.assertEqual(workplace.sout_status, "not_conducted")
 

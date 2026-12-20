@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.test import TestCase
 
 from employees.models import Employee
@@ -7,6 +8,7 @@ from organization.models import Department, Position
 
 class MedicalChecksModelsTests(TestCase):
     def setUp(self):
+        self.user = User.objects.create_superuser("admin", "admin@example.com", "pass")
         department = Department.objects.create(name="Отдел")
         position = Position.objects.create(name="Инженер", department=department)
         self.employee = Employee.objects.create(
@@ -19,10 +21,12 @@ class MedicalChecksModelsTests(TestCase):
         )
 
     def test_medical_check_properties(self):
+        from datetime import date
+
         check = MedicalCheck.objects.create(
             employee=self.employee,
-            check_date="2025-01-01",
-            next_check_date="2026-01-01",
+            check_date=date(2025, 1, 1),
+            next_check_date=date(2027, 1, 1),
         )
         self.assertFalse(check.is_overdue)
         self.assertIsNotNone(check.days_to_expire)
@@ -30,5 +34,7 @@ class MedicalChecksModelsTests(TestCase):
     def test_medical_check_list_view(self):
         from django.urls import reverse
 
+        self.client.force_login(self.user)
         response = self.client.get(reverse("medical_checks:medical_check_list"))
         self.assertEqual(response.status_code, 200)
+

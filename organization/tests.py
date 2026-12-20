@@ -14,7 +14,7 @@ class OrganizationModelsTests(TestCase):
         self.assertEqual(str(position), "Бухгалтер")
 
     def test_site_str(self):
-        org = OrganizationSafetyInfo.objects.create(name_full="ООО Тест")
+        org = OrganizationSafetyInfo.objects.create(name_full="ООО Тест", ogrn="1027700000002")
         site = Site.objects.create(
             organization=org,
             name="Склад",
