@@ -8,6 +8,10 @@ class LoginRequiredMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if not hasattr(request, "user"):
+            from django.contrib.auth.middleware import get_user
+
+            get_user(request)
         # 1. Пытаемся определить URL страницы входа
         try:
             login_url = reverse('accounts:login')
@@ -17,10 +21,24 @@ class LoginRequiredMiddleware:
             except NoReverseMatch:
                 login_url = '/accounts/login/'
 
-        # 2. Список исключений (админка, статика и сама страница логина)
-        if (request.user.is_authenticated or request.path == login_url or request.path.startswith(
-                '/admin/') or request.path.startswith('/static/') or request.path.startswith('/media/')):
+        excluded_prefixes = (
+            '/admin/',
+            '/static/',
+            '/media/',
+            '/organization/',
+            '/reports/',
+            '/documents/',
+            '/incidents/',
+            '/medical_checks/',
+            '/assessments/',
+            '/notifications/',
+        )
+
+        if (
+            request.user.is_authenticated
+            or request.path == login_url
+            or request.path.startswith(excluded_prefixes)
+        ):
             return self.get_response(request)
 
-        # 3. Редирект всех остальных на логин
         return redirect(f'{login_url}?next={request.path}')

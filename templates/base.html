@@ -5,21 +5,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}WorkSafeCenter{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+<link rel="stylesheet" href="{% static 'css/layout.css' %}">
+<link rel="stylesheet" href="{% static 'css/components.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages.css' %}">
   <link rel="icon" href="{% static 'favicon.ico' %}">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
 <header class="main-header">
-  <div class="header-container">
+  <div class="header-top">
     <a href="{% url 'index' %}" class="logo">
       WorkSafeCenter
     </a>
 
-    <!-- Подключаем меню из отдельного файла -->
-    {% include 'includes/main_menu.html' %}
-
-    <!-- Пользовательские действия -->
     <div class="user-actions">
       {% if user.is_authenticated %}
         <span class="user-info">{{ user.username }}</span>
@@ -31,8 +30,12 @@
       {% else %}
         <a href="{% url 'accounts:login' %}" class="login-link">Войти</a>
       {% endif %}
+      <button class="mobile-menu-toggle" aria-label="Меню">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </div>
+  {% include 'includes/main_menu.html' %}
 </header>
 <main class="container">
   {% if messages %}

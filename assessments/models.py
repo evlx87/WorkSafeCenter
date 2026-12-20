@@ -33,7 +33,10 @@ class Workplace(models.Model):
 
     def get_current_sout(self):
         """Возвращает последнюю проведенную оценку."""
-        return self.sout_assessments.order_by('-assessment_date').first()
+        try:
+            return self.sout
+        except SOUTAssessment.DoesNotExist:
+            return None
 
     @property
     def sout_status(self):

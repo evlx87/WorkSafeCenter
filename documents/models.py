@@ -89,6 +89,11 @@ class Document(models.Model):
 
     @property
     def is_overdue(self):
-        if self.end_date:
-            return self.end_date < timezone.now().date()
-        return False
+        if not self.end_date:
+            return False
+        from datetime import date
+
+        end_date = self.end_date
+        if isinstance(end_date, str):
+            end_date = date.fromisoformat(end_date)
+        return end_date < timezone.now().date()

@@ -24,13 +24,24 @@ class MedicalCheck(models.Model):
     @property
     def is_overdue(self):
         """Проверяет, просрочен ли медосмотр."""
-        if self.next_check_date:
-            return self.next_check_date < timezone.now().date()
-        return False
+        if not self.next_check_date:
+            return False
+        from datetime import date
+
+        next_check_date = self.next_check_date
+        if isinstance(next_check_date, str):
+            next_check_date = date.fromisoformat(next_check_date)
+        return next_check_date < date.today()
 
     @property
     def days_to_expire(self):
         """Количество дней до истечения срока."""
-        if self.next_check_date:
-            return (self.next_check_date - timezone.now().date()).days
+        if not self.next_check_date:
+            return None
+        from datetime import date
+
+        next_check_date = self.next_check_date
+        if isinstance(next_check_date, str):
+            next_check_date = date.fromisoformat(next_check_date)
+        return (next_check_date - timezone.now().date()).days
         return None

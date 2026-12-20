@@ -3,12 +3,11 @@ from django.shortcuts import get_object_or_404
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.utils import timezone
-from django.views.generic import CreateView, UpdateView, DeleteView
-from django.views.generic.detail import DetailView
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView
 
 from employees.models import Employee
-from .forms import InstructionForm, TrainingForm, TrainingProgramForm
-from .models import Instruction, Training, TrainingProgram, TrainingCategory
+from .forms import InstructionForm, TrainingForm, TrainingProgramForm, TrainingCenterForm, InternshipForm
+from .models import Instruction, Training, TrainingProgram, TrainingCategory, TrainingCenter, Internship
 
 
 def training_program_list(request):
@@ -105,6 +104,21 @@ class TrainingCreateView(CreateView):
     form_class = TrainingForm
     template_name = 'trainings/training_form.html'
 
+    def get_initial(self):
+        initial = super().get_initial()
+        employee = get_object_or_404(Employee, pk=self.kwargs['employee_pk'])
+        program_id = self.request.GET.get('program')
+        if program_id:
+            program = get_object_or_404(TrainingProgram, pk=program_id)
+            if program.category and program.category.code == 'ELECTRICAL':
+                last_training = Training.objects.filter(
+                    employee=employee,
+                    program__category__code='ELECTRICAL'
+                ).order_by('-training_date').first()
+                if last_training and last_training.electrical_safety_group:
+                    initial['previous_electrical_group'] = last_training.electrical_safety_group
+        return initial
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['employee'] = get_object_or_404(
@@ -174,3 +188,80 @@ class TrainingProgramDeleteView(DeleteView):
     model = TrainingProgram
     template_name = 'trainings/training_program_confirm_delete.html'
     success_url = reverse_lazy('trainings:training_program_list')
+
+
+class TrainingCenterListView(ListView):
+    """Список учебных центров"""
+    model = TrainingCenter
+    template_name = 'trainings/training_center_list.html'
+    context_object_name = 'centers'
+    paginate_by = 20
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        is_active = self.request.GET.get('is_active')
+        if is_active is not None:
+            queryset = queryset.filter(is_active=is_active == 'true')
+        return queryset
+
+
+class TrainingCenterCreateView(CreateView):
+    model = TrainingCenter
+    form_class = TrainingCenterForm
+    template_name = 'trainings/training_center_form.html'
+    success_url = reverse_lazy('trainings:training_center_list')
+
+
+class TrainingCenterUpdateView(UpdateView):
+    model = TrainingCenter
+    form_class = TrainingCenterForm
+    template_name = 'trainings/training_center_form.html'
+    success_url = reverse_lazy('trainings:training_center_list')
+
+
+class InternshipListView(ListView):
+    """Список стажировок"""
+    model = Internship
+    template_name = 'trainings/internship_list.html'
+    context_object_name = 'internships'
+    paginate_by = 20
+
+    def get_queryset(self):
+        queryset = super().get_queryset().select_related(
+            'employee', 'workplace', 'supervisor'
+        )
+        is_completed = self.request.GET.get('is_completed')
+        if is_completed is not None:
+            queryset = queryset.filter(is_completed=is_completed == 'true')
+        return queryset
+
+
+class InternshipCreateView(CreateView):
+    model = Internship
+    form_class = InternshipForm
+    template_name = 'trainings/internship_form.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['employee'] = get_object_or_404(
+            Employee, pk=self.kwargs['employee_pk'])
+        return context
+
+    def form_valid(self, form):
+        employee = get_object_or_404(Employee, pk=self.kwargs['employee_pk'])
+        form.instance.employee = employee
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy(
+            'employees:employee_detail', kwargs={
+                'pk': self.kwargs['employee_pk']})
+
+
+class InternshipUpdateView(UpdateView):
+    model = Internship
+    form_class = InternshipForm
+    template_name = 'trainings/internship_form.html'
+
+    def get_success_url(self):
+        return reverse_lazy('trainings:internship_list')
