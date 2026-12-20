@@ -1,6 +1,7 @@
 import os
 import shutil
 import tempfile
+import traceback
 import zipfile
 from io import BytesIO
 from io import StringIO
@@ -122,7 +123,7 @@ def import_data(request):
             out = StringIO()
             call_command(
                 'import_employee_data',
-                file_path=tmp_path,
+                tmp_path,
                 scans_dir=scans_tmp_dir,
                 dry_run=dry_run,
                 stdout=out,
@@ -131,11 +132,14 @@ def import_data(request):
             message = out.getvalue()
             success = "ИМПОРТ ЗАВЕРШЁН" in message
         except Exception as e:
-            message = f"Ошибка: {e}"
+            message = traceback.format_exc()
             success = False
         finally:
-            os.unlink(tmp_path)  # удаляем временный Excel
-            shutil.rmtree(scans_tmp_dir, ignore_errors=True)  # удаляем распакованные сканы
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass  # Windows иногда не даёт удалить временный файл сразу, это нормально
+            shutil.rmtree(scans_tmp_dir, ignore_errors=True)
 
         return render(request, 'employees/import_result.html', {
             'message': message,

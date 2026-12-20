@@ -8,6 +8,10 @@ class LoginRequiredMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if not hasattr(request, "user"):
+            from django.contrib.auth.middleware import get_user
+
+            get_user(request)
         # 1. Пытаемся определить URL страницы входа
         try:
             login_url = reverse('accounts:login')
