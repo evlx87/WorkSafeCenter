@@ -209,47 +209,54 @@ sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py collectstatic --noinp
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py check
 
 echo "== 8/10 Пользователи (админ + тестовый) =="
-# Идемпотентно: если пользователь уже есть — не трогаем пароль, но гарантируем группу/роль тестового.
-# ВАЖНО: UserProfile создаётся миграцией accounts 0001 (OneToOne на User). Профиль нельзя трогать
-# через get_or_create ДО migrate (relation "accounts_userprofile" does not exist) — поэтому шаг 8
-# идёт строго ПОСЛЕ шага 7 (makemigrations+migrate), а создание профиля обёрнуто в try/except:
-# если таблицы ещё нет (шаг 7 упал ранее) — просто сообщаем, не роняем установку; роль 'observer'
-# проставится при первом успешном migrate (повторный запуск скрипта).
+# Идемпотентно (единственный источник правды — БД, не переменная скрипта):
+# 1) проверка exists() в отдельном shell-вызове ДО создания (таблицы уже созданы шагом 7 на этом прогоне);
+# 2) ветка создания выполняется только при честном False;
+# 3) сама вставка внутри heredoc обёрнута в try/except + heredoc в `|| true` (set -e скрипта не убивает
+#    установку, если между проверкой и вставкой строку создал прошлый упавший прогон — IntegrityError
+#    печатаем, не роняем); 4) UserProfile — только try/except (таблица accounts_userprofile есть после
+#    шага 7, но на всякий случай не роняем); 5) пароль существующего пользователя не трогаем.
 ADMIN_EXISTS=$(sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell -c \
   "from django.contrib.auth.models import User; print(User.objects.filter(username='${ADMIN_USERNAME}').exists())" 2>/dev/null || echo "False")
-if [[ "$ADMIN_EXISTS" != "True" ]]; then
-  sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell <<EOF
-from django.contrib.auth.models import User
-u = User.objects.create_superuser('${ADMIN_USERNAME}', '${ADMIN_EMAIL}', '${ADMIN_PASSWORD}')
-u.is_active = True
-u.save()
-print('admin created')
-EOF
-else
+if [[ "$ADMIN_EXISTS" == "True" ]]; then
   echo "Администратор ${ADMIN_USERNAME} уже существует — пароль не меняем."
+else
+  sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell <<EOF || true
+from django.contrib.auth.models import User
+try:
+    u = User.objects.create_superuser('${ADMIN_USERNAME}', '${ADMIN_EMAIL}', '${ADMIN_PASSWORD}')
+    u.is_active = True
+    u.save()
+    print('admin created')
+except Exception as e:
+    print('admin already exists or creation failed:', e)
+EOF
 fi
 
 TEST_EXISTS=$(sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell -c \
   "from django.contrib.auth.models import User; print(User.objects.filter(username='${TEST_USERNAME}').exists())" 2>/dev/null || echo "False")
-if [[ "$TEST_EXISTS" != "True" ]]; then
-  sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell <<EOF
-from django.contrib.auth.models import User, Group
-u = User.objects.create_user('${TEST_USERNAME}', '${TEST_EMAIL}', '${TEST_PASSWORD}')
-u.is_active = True
-u.save()
-g, _ = Group.objects.get_or_create(name='${TEST_GROUP}')
-u.groups.add(g)
-try:
-    from accounts.models import UserProfile
-    profile, _ = UserProfile.objects.get_or_create(user=u)
-    profile.role = 'observer'
-    profile.save(update_fields=['role'])
-    print('testuser created with profile')
-except Exception as e:
-    print('testuser created, profile deferred:', e)
-EOF
-else
+if [[ "$TEST_EXISTS" == "True" ]]; then
   echo "Тестовый пользователь ${TEST_USERNAME} уже существует — пароль не меняем."
+else
+  sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell <<EOF || true
+from django.contrib.auth.models import User, Group
+try:
+    u = User.objects.create_user('${TEST_USERNAME}', '${TEST_EMAIL}', '${TEST_PASSWORD}')
+    u.is_active = True
+    u.save()
+    g, _ = Group.objects.get_or_create(name='${TEST_GROUP}')
+    u.groups.add(g)
+    try:
+        from accounts.models import UserProfile
+        profile, _ = UserProfile.objects.get_or_create(user=u)
+        profile.role = 'observer'
+        profile.save(update_fields=['role'])
+        print('testuser created with profile')
+    except Exception as e:
+        print('testuser created, profile deferred:', e)
+except Exception as e:
+    print('testuser already exists or creation failed:', e)
+EOF
 fi
 
 echo "== 9/10 systemd: gunicorn + nginx =="
