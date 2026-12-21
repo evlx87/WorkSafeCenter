@@ -204,7 +204,12 @@ sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py collectstatic --noinp
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py check
 
 echo "== 8/10 Пользователи (админ + тестовый) =="
-# Идемпотентно: если пользователь уже есть — не трогаем пароль, но гарантируем группу тестового.
+# Идемпотентно: если пользователь уже есть — не трогаем пароль, но гарантируем группу/роль тестового.
+# ВАЖНО: UserProfile создаётся миграцией accounts 0001 (OneToOne на User). Профиль нельзя трогать
+# через get_or_create ДО migrate (relation "accounts_userprofile" does not exist) — поэтому шаг 8
+# идёт строго ПОСЛЕ шага 7 (migrate), а создание профиля обёрнуто в try/except: если таблицы ещё
+# нет (шаг 7 упал ранее) — просто сообщаем, не роняем установку; роль 'observer' проставится при
+# первом успешном migrate (повторный запуск скрипта).
 ADMIN_EXISTS=$(sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell -c \
   "from django.contrib.auth.models import User; print(User.objects.filter(username='${ADMIN_USERNAME}').exists())" 2>/dev/null || echo "False")
 if [[ "$ADMIN_EXISTS" != "True" ]]; then
@@ -224,16 +229,19 @@ TEST_EXISTS=$(sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell -
 if [[ "$TEST_EXISTS" != "True" ]]; then
   sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell <<EOF
 from django.contrib.auth.models import User, Group
-from accounts.models import UserProfile
 u = User.objects.create_user('${TEST_USERNAME}', '${TEST_EMAIL}', '${TEST_PASSWORD}')
 u.is_active = True
 u.save()
 g, _ = Group.objects.get_or_create(name='${TEST_GROUP}')
 u.groups.add(g)
-profile, _ = UserProfile.objects.get_or_create(user=u)
-profile.role = 'observer'
-profile.save(update_fields=['role'])
-print('testuser created')
+try:
+    from accounts.models import UserProfile
+    profile, _ = UserProfile.objects.get_or_create(user=u)
+    profile.role = 'observer'
+    profile.save(update_fields=['role'])
+    print('testuser created with profile')
+except Exception as e:
+    print('testuser created, profile deferred:', e)
 EOF
 else
   echo "Тестовый пользователь ${TEST_USERNAME} уже существует — пароль не меняем."
