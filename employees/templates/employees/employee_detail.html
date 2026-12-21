@@ -1,346 +1,300 @@
 {% extends 'base.html' %}
-{% block title %}Карточка: {{ employee.last_name }} {{ employee.first_name }}{% endblock %}
+{% block title %}WorkSafeCenter — {{ employee.last_name }} {{ employee.first_name }}{% endblock %}
 
 {% block content %}
-<section style="background: transparent; box-shadow: none; padding: 0;">
-
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-      <h2>{{ employee.last_name }} {{ employee.first_name }} {{ employee.middle_name }}</h2>
-      <div>
-          <a href="{% url 'employees:employee_update' employee.pk %}" class="button" style="background-color: var(--warning-color);">Редактировать</a>
-          <a href="{% url 'employees:employee_list' %}" class="button" style="background-color: #95a5a6;">Назад к списку</a>
-      </div>
-  </div>
+<section class="page">
+  <header class="page-header">
+    <h2>{{ employee.last_name }} {{ employee.first_name }} {{ employee.middle_name }}</h2>
+    <div class="page-actions">
+      <a href="{% url 'employees:employee_update' employee.pk %}" class="button button-warning">Редактировать</a>
+      <a href="{% url 'employees:employee_list' %}" class="button button-secondary">Назад к списку</a>
+    </div>
+  </header>
 
   <div class="profile-header">
-      <div class="profile-card {% if employee.termination_date %}terminated{% endif %}">
-          <h3 class="profile-title">Личные данные и должность</h3>
+    <article class="profile-card {% if employee.termination_date %}terminated{% endif %}">
+      <h3 class="profile-title">Личные данные и должность</h3>
 
+      {% if employee.termination_date %}
+      <div class="alert alert-danger" role="alert">
+        <strong>Сотрудник уволен:</strong> {{ employee.termination_date|date:"d.m.Y" }} (приказ № {{ employee.termination_order_number }})
+      </div>
+      {% endif %}
+
+      <dl class="info-grid">
+        <div class="info-item"><dt>Должность</dt><dd>{{ employee.position|default:"—" }}</dd></div>
+        <div class="info-item"><dt>Отдел</dt><dd>{{ employee.department|default:"—" }}</dd></div>
+        <div class="info-item"><dt>Дата найма</dt><dd>{{ employee.hire_date|date:"d.m.Y" }}</dd></div>
+        <div class="info-item"><dt>Email</dt><dd>{{ employee.email|default:"—" }}</dd></div>
+        <div class="info-item"><dt>Телефон</dt><dd>{{ employee.phone|default:"—" }}</dd></div>
+        <div class="info-item"><dt>Дата рождения</dt><dd>{{ employee.birth_date|date:"d.m.Y" }}</dd></div>
+      </dl>
+    </article>
+
+    <article class="profile-card">
+      <h3 class="profile-title">Статус</h3>
+      <div class="status-list">
+        <div>
+          <span class="cell-note">Текущее состояние:</span>
           {% if employee.termination_date %}
-          <div style="background: #fee; padding: 10px; border-radius: 4px; margin-bottom: 15px; color: #c0392b;">
-            <strong>⚠️ Сотрудник уволен:</strong> {{ employee.termination_date|date:"d.m.Y" }} (Приказ № {{ employee.termination_order_number }})
-          </div>
+            <span class="badge badge-danger">Уволен</span>
+          {% elif employee.on_parental_leave %}
+            <span class="badge badge-info">В декрете</span>
+          {% else %}
+            <span class="badge badge-success">Активен</span>
           {% endif %}
-
-          <div class="info-grid">
-              <div class="info-item">
-                  <label>Должность</label>
-                  <span>{{ employee.position }}</span>
-              </div>
-              <div class="info-item">
-                  <label>Отдел</label>
-                  <span>{{ employee.department }}</span>
-              </div>
-              <div class="info-item">
-                  <label>Дата найма</label>
-                  <span>{{ employee.hire_date|date:"d.m.Y" }}</span>
-              </div>
-              <div class="info-item">
-                  <label>Email</label>
-                  <span>{{ employee.email|default:"-" }}</span>
-              </div>
-              <div class="info-item">
-                  <label>Телефон</label>
-                  <span>{{ employee.phone|default:"-" }}</span>
-              </div>
-              <div class="info-item">
-                  <label>Дата рождения</label>
-                  <span>{{ employee.birth_date|date:"d.m.Y" }}</span>
-              </div>
-          </div>
+        </div>
+        {% if employee.is_electrical_responsible %}
+        <div><span class="badge badge-warning">Ответственный за электрохозяйство</span></div>
+        {% endif %}
+        {% if employee.is_electrical_personnel %}
+        <div><span class="badge badge-warning">Электротехнический персонал</span></div>
+        {% endif %}
+        {% if employee.is_safety_committee_member %}
+        <div><span class="badge badge-warning">Член комиссии по ОТ</span></div>
+        {% endif %}
+        {% if employee.is_executive %}
+        <div><span class="badge badge-info">Руководство</span></div>
+        {% endif %}
       </div>
-
-      <div class="profile-card">
-          <h3 class="profile-title">Статус</h3>
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-              <div>
-                  <label style="color:#777; font-size:0.85em;">Текущее состояние:</label><br>
-                  {% if employee.termination_date %}
-                    <span class="badge badge-danger">Уволен</span>
-                  {% elif employee.on_parental_leave %}
-                    <span class="badge badge-info">В декрете</span>
-                  {% else %}
-                    <span class="badge badge-success">Активен</span>
-                  {% endif %}
-                  {% if employee.is_electrical_responsible %}
-                  <div>
-                      <span class="badge" style="background: #f39c12; color: white;">
-                          ⚡ Ответственный за электрохозяйство
-                      </span>
-                  </div>
-                  {% endif %}
-                  {% if employee.is_electrical_personnel %}
-                  <div>
-                      <span class="badge" style="background: #e67e22; color: white;">
-                          ⚡ Электротехнический персонал
-                      </span>
-                  </div>
-                  {% endif %}
-              </div>
-
-              {% if employee.is_safety_committee_member %}
-              <div>
-                  <span class="badge badge-warning">Член комиссии по ОТ</span>
-              </div>
-              {% endif %}
-
-              {% if employee.is_executive %}
-              <div>
-                  <span class="badge" style="background: #2c3e50; color: white;">Руководство</span>
-              </div>
-              {% endif %}
-          </div>
-      </div>
+    </article>
   </div>
 </section>
 
-<section>
-    <div class="section-header">
-        <h3>Условия труда и рабочее место</h3>
-        {% if not employee.workplace %}
-            <span style="color: var(--danger-color); font-weight: bold;">⚠️ Рабочее место не назначено</span>
-        {% endif %}
-    </div>
-
-    {% if employee.workplace %}
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-        <div class="profile-card" style="margin-bottom: 0;">
-            <h4 style="border-bottom: 2px solid var(--primary-color); padding-bottom: 5px;">Специальная оценка (СОУТ)</h4>
-            <p><strong>РМ №:</strong> {{ employee.workplace.number }}</p>
-            {% if employee.workplace.sout %}
-                <p><strong>Класс условий:</strong> {{ employee.workplace.sout.get_class_conditions_display }}</p>
-                <p><strong>Дата оценки:</strong> {{ employee.workplace.sout.assessment_date|date:"d.m.Y" }}</p>
-                <p><strong>Следующая оценка:</strong>
-                    <span style="{% if employee.workplace.sout.next_assessment_date < today %}color: var(--danger-color); font-weight: bold;{% endif %}">
-                        {{ employee.workplace.sout.next_assessment_date|date:"d.m.Y" }}
-                    </span>
-                </p>
-            {% else %}
-                <p style="color: #7f8c8d; font-style: italic;">Данные СОУТ отсутствуют</p>
-            {% endif %}
-        </div>
-
-        <div class="profile-card" style="margin-bottom: 0;">
-            <h4 style="border-bottom: 2px solid var(--primary-color); padding-bottom: 5px;">Профессиональные риски</h4>
-            {% if employee.workplace.risks.all %}
-                <table style="font-size: 0.9em; margin-top: 10px;">
-                    <thead>
-                        <tr>
-                            <th>Источник опасности</th>
-                            <th>Уровень</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for risk in employee.workplace.risks.all %}
-                        <tr>
-                            <td>{{ risk.hazard_source }}</td>
-                            <td>
-                                <span style="
-                                    padding: 2px 6px;
-                                    border-radius: 4px;
-                                    color: white;
-                                    background-color: {% if risk.risk_level == 'high' or risk.risk_level == 'critical' %}var(--danger-color){% elif risk.risk_level == 'medium' %}var(--warning-color){% else %}#27ae60{% endif %};
-                                ">
-                                    {{ risk.get_risk_level_display }}
-                                </span>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% else %}
-                <p style="color: #7f8c8d; font-style: italic;">Риски не зафиксированы</p>
-            {% endif %}
-        </div>
-    </div>
-    {% else %}
-        <p style="text-align: center; padding: 20px; background: #f9f9f9; border-radius: 8px;">
-            Для отображения условий труда необходимо закрепить за сотрудником <strong>Рабочее место</strong> в режиме редактирования.
-        </p>
+<section class="page">
+  <div class="page-header">
+    <h3>Условия труда и рабочее место</h3>
+    {% if not employee.workplace %}
+      <span class="badge badge-danger">Рабочее место не назначено</span>
     {% endif %}
+  </div>
+
+  {% if employee.workplace %}
+  <div class="grid-2">
+    <article class="profile-card">
+      <h4>Специальная оценка (СОУТ)</h4>
+      <p><strong>РМ №:</strong> {{ employee.workplace.number }}</p>
+      {% if employee.workplace.sout %}
+        <p><strong>Класс условий:</strong> {{ employee.workplace.sout.get_class_conditions_display }}</p>
+        <p><strong>Дата оценки:</strong> {{ employee.workplace.sout.assessment_date|date:"d.m.Y" }}</p>
+        <p><strong>Следующая оценка:</strong>
+          <span class="{% if employee.workplace.sout.next_assessment_date < today %}text-danger{% endif %}">
+            {{ employee.workplace.sout.next_assessment_date|date:"d.m.Y" }}
+          </span>
+        </p>
+      {% else %}
+        <p class="cell-muted">Данные СОУТ отсутствуют</p>
+      {% endif %}
+    </article>
+
+    <article class="profile-card">
+      <h4>Профессиональные риски</h4>
+      {% if employee.workplace.risks.all %}
+        <table class="data-table">
+          <caption class="visually-hidden">Оценки профессиональных рисков рабочего места</caption>
+          <thead>
+            <tr><th scope="col">Источник опасности</th><th scope="col">Уровень</th></tr>
+          </thead>
+          <tbody>
+            {% for risk in employee.workplace.risks.all %}
+            <tr>
+              <td>{{ risk.hazard_source }}</td>
+              <td>
+                <span class="badge {% if risk.risk_level == 'high' or risk.risk_level == 'critical' %}badge-danger{% elif risk.risk_level == 'medium' %}badge-warning{% else %}badge-success{% endif %}">
+                  {{ risk.get_risk_level_display }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="cell-muted">Риски не зафиксированы</p>
+      {% endif %}
+    </article>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>Для отображения условий труда закрепите за сотрудником <strong>рабочее место</strong> в режиме редактирования.</p>
+  </div>
+  {% endif %}
 </section>
 
 {% if has_compliance_issues %}
-<section style="border-left: 5px solid var(--danger-color); background-color: #fff5f5;">
-    <h3>⚠️ Требуется внимание (Недостающее обучение)</h3>
+<section class="page">
+  <div class="page-header">
+    <h3>Требуется внимание (недостающее обучение)</h3>
+  </div>
 
-    {% if compliance.missing_programs %}
-    <p><strong>Не пройдено обязательное обучение:</strong></p>
-    <ul>
-        {% for prog in compliance.missing_programs %}
-            <li>{{ prog.program.name }} – {{ prog.reason }}
-                <a href="{% url 'trainings:training_create' employee.pk %}?program={{ prog.program.id }}">[Добавить]</a>
-            </li>
-        {% endfor %}
-    </ul>
-    {% if compliance.expired_programs %}
-    <p><strong>Истек срок действия обучения:</strong></p>
-    <ul>
-        {% for prog in compliance.expired_programs %}
-            <li style="color: var(--danger-color);">{{ prog.program.name }} ({{ prog.reason }})
-                <a href="{% url 'trainings:training_create' employee.pk %}?program={{ prog.program.id }}">[Обновить]</a>
-            </li>
-        {% endfor %}
-    </ul>
-    {% endif %}
+  {% if compliance.missing_programs %}
+  <p><strong>Не пройдено обязательное обучение:</strong></p>
+  <ul class="plain-list">
+    {% for prog in compliance.missing_programs %}
+      <li>{{ prog.program.name }} — {{ prog.reason }}
+        <a href="{% url 'trainings:training_create' employee.pk %}?program={{ prog.program.id }}">Добавить</a>
+      </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if compliance.expired_programs %}
+  <p><strong>Истёк срок действия обучения:</strong></p>
+  <ul class="plain-list">
+    {% for prog in compliance.expired_programs %}
+      <li class="text-danger">{{ prog.program.name }} ({{ prog.reason }})
+        <a href="{% url 'trainings:training_create' employee.pk %}?program={{ prog.program.id }}">Обновить</a>
+      </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
 
-    {% if compliance.missing_instructions or compliance.expired_instructions %}
-    <p><strong>Проблемы с инструктажами:</strong></p>
-    <ul>
-        {% for instr in compliance.missing_instructions %}
-            <li>Не проведен: {{ instr.type.name }}</li>
-        {% endfor %}
-        {% for instr in compliance.expired_instructions %}
-            <li style="color: var(--danger-color);">Просрочен: {{ instr.type.name }}</li>
-        {% endfor %}
-    </ul>
-    <a href="{% url 'trainings:safety_training_create' employee.pk %}" class="button" style="font-size: 0.8em;">Провести инструктаж</a>
-    {% endif %}
-    {% endif %}
+  {% if compliance.missing_instructions or compliance.expired_instructions %}
+  <p><strong>Проблемы с инструктажами:</strong></p>
+  <ul class="plain-list">
+    {% for instr in compliance.missing_instructions %}
+      <li>Не проведён: {{ instr.type.name }}</li>
+    {% endfor %}
+    {% for instr in compliance.expired_instructions %}
+      <li class="text-danger">Просрочен: {{ instr.type.name }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}
 </section>
 {% endif %}
 
-<section>
-  <div class="section-header">
-      <h3>Профессиональное обучение</h3>
-      <a href="{% url 'trainings:training_create' employee.pk %}" class="button">Добавить обучение</a>
+<section class="page">
+  <div class="page-header">
+    <h3>Профессиональное обучение</h3>
+    <a href="{% url 'trainings:training_create' employee.pk %}" class="button button-primary">Добавить обучение</a>
   </div>
 
   {% if employee.trainings.all %}
-  <table>
+  <table class="data-table">
+    <caption class="visually-hidden">Профессиональное обучение сотрудника</caption>
     <thead>
-    <tr>
-      <th>Программа</th>
-      <th>Дата</th>
-      <th>Периодичность</th>
-      <th>Документ</th>
-      <th style="width: 150px;">Действия</th>
-    </tr>
+      <tr>
+        <th scope="col">Программа</th>
+        <th scope="col">Дата</th>
+        <th scope="col">Периодичность</th>
+        <th scope="col">Документ</th>
+        <th scope="col">Действия</th>
+      </tr>
     </thead>
     <tbody>
     {% for training in employee.trainings.all %}
     <tr>
       <td>
-          <strong>{{ training.program.name }}</strong><br>
-          <small style="color:#666;">{{ training.program.hours }} часов</small>
+        <strong>{{ training.program.name }}</strong>
+        <div class="cell-note">{{ training.program.hours }} часов</div>
       </td>
       <td>{{ training.training_date|date:"d.m.Y" }}</td>
       <td>
-          {% if training.program.frequency_months > 0 %}
-            Раз в {{ training.program.frequency_months }} мес.
-          {% else %}
-            Бессрочно
-          {% endif %}
-      </td>
-      <td>
-        {% if training.document_scan %}
-        <a href="{{ training.document_scan.url }}" target="_blank" style="color: var(--accent-color);">📄 Скачать PDF</a>
+        {% if training.program.frequency_months > 0 %}
+          Раз в {{ training.program.frequency_months }} мес.
         {% else %}
-        <span style="color: #ccc;">Нет файла</span>
+          <span class="cell-muted">Бессрочно</span>
         {% endif %}
       </td>
       <td>
-        <a href="{% url 'trainings:training_update' employee.pk training.pk %}" style="margin-right: 10px;">✏️</a>
-        <a href="{% url 'trainings:training_delete' employee.pk training.pk %}" style="color: var(--danger-color);">🗑️</a>
+        {% if training.document_scan %}
+          <a href="{{ training.document_scan.url }}" target="_blank" class="button button-secondary button-small" rel="noopener">Скачать PDF</a>
+        {% else %}
+          <span class="cell-muted">Нет файла</span>
+        {% endif %}
+      </td>
+      <td>
+        <a href="{% url 'trainings:training_update' employee.pk training.pk %}" class="button button-secondary button-small" title="Редактировать">Ред.</a>
+        <a href="{% url 'trainings:training_delete' employee.pk training.pk %}" class="button button-danger button-small" title="Удалить">Удалить</a>
       </td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p style="color: #666; font-style: italic;">Записей об обучении пока нет.</p>
+  <div class="empty-state"><p>Записей об обучении пока нет.</p></div>
   {% endif %}
 </section>
 
 {% if employee_documents %}
-<section>
-    <div class="section-header">
-        <h3>📄 Документы о проф. образовании</h3>
-    </div>
-    <table>
-        <thead>
-            <tr>
-                <th>Тип документа</th>
-                <th>Программа (в документе)</th>
-                <th>Дата выдачи</th>
-                <th>Номер документа</th>
-                <th>Скан</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for doc in employee_documents %}
-            <tr>
-                <td>
-                    <strong>{{ doc.get_document_type_display }}</strong>
-                </td>
-                <td>
-                    {% if doc.program %}
-                        {{ doc.program.name }}
-                    {% else %}
-                        <span style="color: #999;">{{ doc.program_name_in_document }}</span>
-                    {% endif %}
-                </td>
-                <td>{{ doc.training_date|date:"d.m.Y" }}</td>
-                <td>{{ doc.document_number|default:"-" }}</td>
-                <td>
-                    {% if doc.document_scan %}
-                        <a href="{{ doc.document_scan.url }}" target="_blank" style="color: var(--accent-color);">
-                            📄 Скачать
-                        </a>
-                    {% else %}
-                        <span style="color: #ccc;">Нет файла</span>
-                    {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<section class="page">
+  <div class="page-header">
+    <h3>Документы о проф. образовании</h3>
+  </div>
+  <table class="data-table">
+    <caption class="visually-hidden">Документы о профессиональном образовании сотрудника</caption>
+    <thead>
+      <tr>
+        <th scope="col">Тип документа</th>
+        <th scope="col">Программа (в документе)</th>
+        <th scope="col">Дата выдачи</th>
+        <th scope="col">Номер документа</th>
+        <th scope="col">Скан</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for doc in employee_documents %}
+      <tr>
+        <td><strong>{{ doc.get_document_type_display }}</strong></td>
+        <td>
+          {% if doc.program %}
+            {{ doc.program.name }}
+          {% else %}
+            <span class="cell-muted">{{ doc.program_name_in_document }}</span>
+          {% endif %}
+        </td>
+        <td>{{ doc.training_date|date:"d.m.Y" }}</td>
+        <td>{{ doc.document_number|default:"—" }}</td>
+        <td>
+          {% if doc.document_scan %}
+            <a href="{{ doc.document_scan.url }}" target="_blank" class="button button-secondary button-small" rel="noopener">Скачать</a>
+          {% else %}
+            <span class="cell-muted">Нет файла</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </section>
 {% endif %}
 
-<section>
-  <div class="section-header">
-      <h3>Инструктажи по охране труда</h3>
-      <a href="{% url 'trainings:safety_training_create' employee.pk %}" class="button">Добавить инструктаж</a>
+<section class="page">
+  <div class="page-header">
+    <h3>Инструктажи по охране труда</h3>
+    <a href="{% url 'trainings:safety_training_create' employee.pk %}" class="button button-primary">Добавить инструктаж</a>
   </div>
 
   {% if employee.instructions.all %}
-  <table>
+  <table class="data-table">
+    <caption class="visually-hidden">Инструктажи по охране труда сотрудника</caption>
     <thead>
-    <tr>
-      <th>Тип / Категория</th>
-      <th>Дата проведения</th>
-      <th>Срок действия до</th>
-      <th>Инструктор</th>
-      <th style="width: 150px;">Действия</th>
-    </tr>
+      <tr>
+        <th scope="col">Тип / категория</th>
+        <th scope="col">Дата проведения</th>
+        <th scope="col">Срок действия до</th>
+        <th scope="col">Инструктор</th>
+        <th scope="col">Действия</th>
+      </tr>
     </thead>
     <tbody>
     {% for st in employee.instructions.all %}
     <tr>
       <td>
-          <strong>{{ st.instruction_type.name }}</strong><br>
-          <small>{{ st.instruction_type.get_category_display }}</small>
+        <strong>{{ st.instruction_type.name }}</strong>
+        <div class="cell-note">{{ st.instruction_type.get_category_display }}</div>
       </td>
       <td>{{ st.training_date|date:"d.m.Y" }}</td>
-      <td>
-          {% if st.next_training_date %}
-             {{ st.next_training_date|date:"d.m.Y" }}
-          {% else %}
-             -
-          {% endif %}
-      </td>
+      <td>{% if st.next_training_date %}{{ st.next_training_date|date:"d.m.Y" }}{% else %}<span class="cell-muted">—</span>{% endif %}</td>
       <td>{{ st.instructor }}</td>
       <td>
-        <a href="{% url 'trainings:safety_training_update' employee.pk st.pk %}" style="margin-right: 10px;">✏️</a>
-        <a href="{% url 'trainings:safety_training_delete' employee.pk st.pk %}" style="color: var(--danger-color);">🗑️</a>
+        <a href="{% url 'trainings:safety_training_update' employee.pk st.pk %}" class="button button-secondary button-small" title="Редактировать">Ред.</a>
+        <a href="{% url 'trainings:safety_training_delete' employee.pk st.pk %}" class="button button-danger button-small" title="Удалить">Удалить</a>
       </td>
     </tr>
     {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p style="color: #666; font-style: italic;">Инструктажи не проводились.</p>
+  <div class="empty-state"><p>Инструктажи не проводились.</p></div>
   {% endif %}
 </section>
 {% endblock %}

@@ -1,54 +1,60 @@
 {% extends 'base.html' %}
+{% block title %}WorkSafeCenter — Планирование СОУТ{% endblock %}
+
 {% block content %}
-<div class="section-header">
-    <h2>📋 Планирование СОУТ</h2>
-    <p>Рабочие места, требующие проведения оценки</p>
-</div>
-<div style="margin-bottom: 20px;">
-    <a href="{% url 'assessments:sout_export_excel' %}" class="btn btn-success">
-        📊 Скачать план в Excel
-    </a>
-</div>
-<table>
+<section class="page">
+  <header class="page-header">
+    <h2>Планирование СОУТ</h2>
+    <p class="page-intro">Рабочие места, требующие проведения оценки</p>
+    <a href="{% url 'assessments:sout_export_excel' %}" class="button button-success button-small">Скачать план в Excel</a>
+  </header>
+
+  <table class="data-table">
+    <caption class="visually-hidden">Планирование специальной оценки условий труда</caption>
     <thead>
-        <tr>
-            <th>№ РМ</th>
-            <th>Подразделение / Должность</th>
-            <th>Статус</th>
-            <th>Срок проведения</th>
-            <th>Действие</th>
-        </tr>
+      <tr>
+        <th scope="col">№ РМ</th>
+        <th scope="col">Площадка / должность</th>
+        <th scope="col">Статус</th>
+        <th scope="col">Срок проведения</th>
+        <th scope="col">Действие</th>
+      </tr>
     </thead>
     <tbody>
-        {% for wp in planning_workplaces %}
-        <tr {% if wp.sout and wp.sout.next_assessment_date < today %}style="background-color: #ffeaea;"{% endif %}>
-            <td>{{ wp.number }}</td>
-            <td>{{ wp.site.name }} / {{ wp.position.name }}</td>
-            <td>
-                {% if not wp.sout %}
-                    <span class="badge" style="background-color: #e74c3c; color: white;">Не проводилась</span>
-                {% elif wp.sout.next_assessment_date < today %}
-                    <span class="badge" style="background-color: #c0392b; color: white;">Просрочена</span>
-                {% else %}
-                    <span class="badge" style="background-color: #f39c12; color: white;">Срок подходит</span>
-                {% endif %}
-            </td>
-            <td>
-                {% if wp.sout %}
-                    {{ wp.sout.next_assessment_date|date:"d.m.Y" }}
-                {% else %}
-                    <strong>Требуется первичная</strong>
-                {% endif %}
-            </td>
-            <td>
-                <a href="{% url 'assessments:sout_manage' wp.pk %}" class="button-small">📝 Внести данные</a>
-            </td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="5" style="text-align: center;">Все рабочие места имеют актуальную СОУТ.</td>
-        </tr>
-        {% endfor %}
+      {% for wp in planning_workplaces %}
+      <tr {% if wp.sout and wp.sout.next_assessment_date < today %}class="row--danger"{% endif %}>
+        <td>{{ wp.number }}</td>
+        <td>{{ wp.site.name|default:"—" }} / {{ wp.position.name|default:"—" }}</td>
+        <td>
+          {% if not wp.sout %}
+            <span class="badge badge-danger">Не проводилась</span>
+          {% elif wp.sout.next_assessment_date < today %}
+            <span class="badge badge-danger">Просрочена</span>
+          {% else %}
+            <span class="badge badge-warning">Срок подходит</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if wp.sout %}
+            {{ wp.sout.next_assessment_date|date:"d.m.Y" }}
+          {% else %}
+            <strong>Требуется первичная</strong>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'assessments:sout_manage' wp.pk %}" class="button button-primary button-small" title="Внести данные СОУТ">Внести данные</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">
+          <div class="empty-state">
+            <p>Все рабочие места имеют актуальную СОУТ.</p>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
     </tbody>
-</table>
+  </table>
+</section>
 {% endblock %}
