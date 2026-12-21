@@ -100,7 +100,8 @@ class Command(BaseCommand):
 
         filename = 'full_system_template.xlsx'
         wb.save(filename)
-        self.stdout.write(self.style.SUCCESS(f'✅ Создан корректный шаблон с тестовыми данными: {filename}'))
+        self.stdout.write(self.style.SUCCESS(
+            f'✅ Создан корректный шаблон с тестовыми данными: {filename}'))
         self.stdout.write(self.style.SUCCESS(
             'Листы 0-6 заполнены: организация / Цех №1 / Отдел охраны труда / '
             'Специалист по ОТ / Иванов+Петров+Сидорова / программа ОТ 40ч 36мес / '
