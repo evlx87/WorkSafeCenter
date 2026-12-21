@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 from .validators import validate_pdf_or_image
+from documents.models import validate_file_extension, validate_file_size
 
 
 # Create your models here.
@@ -250,7 +251,8 @@ class ElectricalSafetyGroup(models.Model):
         upload_to='electrical_safety/',
         null=True,
         blank=True,
-        verbose_name="Скан документа"
+        verbose_name="Скан документа",
+        validators=[validate_pdf_or_image, validate_file_extension],
     )
 
     class Meta:
@@ -314,7 +316,8 @@ class Training(models.Model):
         upload_to='training_documents/',
         null=True,
         blank=True,
-        verbose_name="Скан документа"
+        verbose_name="Скан документа",
+        validators=[validate_pdf_or_image, validate_file_extension],
     )
     notes = models.TextField(
         blank=True,
