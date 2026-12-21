@@ -29,16 +29,24 @@ SECURE_HSTS_PRELOAD = True
 #     }
 # }
 
-# Логирование ошибок (опционально)
+# Логирование ошибок (опционально). Директория logs/ создаётся при деплое
+# (deploy_worksafe.sh: mkdir -p logs/), но на случай ручного запуска без неё
+# файловый handler подключается только если каталог существует — иначе
+# defaultdict-консоль, чтобы не падать на django.setup() с FileNotFoundError.
+import logging
+import os as _os
+
+_logs_dir = BASE_DIR / 'logs'
+if _os.path.isdir(str(_logs_dir)):
+    _file_handler = {'class': 'logging.FileHandler', 'filename': _logs_dir / 'django_errors.log', 'level': 'ERROR'}
+else:
+    _file_handler = {'class': 'logging.StreamHandler', 'level': 'ERROR'}
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'handlers': {
-        'file': {
-            'level': 'ERROR',
-            'class': 'logging.FileHandler',
-            'filename': BASE_DIR / 'logs' / 'django_errors.log',
-        },
+        'file': _file_handler,
     },
     'loggers': {
         'django': {

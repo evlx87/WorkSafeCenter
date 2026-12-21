@@ -114,6 +114,8 @@ echo "== 2/10 Пользователь ОС и каталоги =="
 if ! id "$PROJECT_USER" >/dev/null 2>&1; then
   useradd --system --create-home --home-dir "/home/${PROJECT_USER}" --shell /usr/sbin/nologin "$PROJECT_USER"
 fi
+# Каталоги проекта и логов (logs/ нужен production LOGGING: FileHandler на BASE_DIR/logs/django_errors.log
+# падает на django.setup(), если каталога нет — создаём ДО migrate/check, владелец wsc).
 mkdir -p "$PROJECT_DIR" "$LOG_DIR" "$APP_DIR"
 chown -R "$PROJECT_USER:$PROJECT_GROUP" "$PROJECT_DIR" "$LOG_DIR"
 chmod 755 "$PROJECT_DIR"
