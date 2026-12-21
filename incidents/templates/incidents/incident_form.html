@@ -1,65 +1,68 @@
 {% extends 'base.html' %}
-{% block title %}
-{% if form.instance.pk %}Редактирование инцидента{% else %}Регистрация инцидента{% endif %}
-{% endblock %}
+{% block title %}{% if form.instance.pk %}WorkSafeCenter — Редактирование инцидента{% else %}WorkSafeCenter — Регистрация инцидента{% endif %}{% endblock %}
+
 {% block content %}
-<section>
-  <h2>
-    {% if form.instance.pk %}
-    Редактирование инцидента
-    {% else %}
-    Регистрация нового инцидента
-    {% endif %}
-  </h2>
-  <form method="post">
+<section class="page">
+  <header class="page-header">
+    <h2>{% if form.instance.pk %}Редактирование инцидента{% else %}Регистрация нового инцидента{% endif %}</h2>
+  </header>
+
+  <form method="post" class="form-card" novalidate>
     {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
 
-    {# Отрисовываем поля вручную для лучшего контроля #}
-    <p>
-      <label for="{{ form.employee.id_for_label }}">Сотрудник:</label>
+    <div class="form-group">
+      <label for="{{ form.employee.id_for_label }}">Сотрудник</label>
       {{ form.employee }}
-    </p>
+      {% if form.employee.errors %}<div class="field-errors" role="alert">{{ form.employee.errors }}</div>{% endif %}
+    </div>
 
-    <p>
-      <label>Тип инцидента:</label>
-      <div style="margin-left: 20px;">
+    <fieldset class="form-group">
+      <legend>Тип инцидента</legend>
+      <div class="radio-group">
         {% for radio in form.incident_type %}
-        <div style="margin-bottom: 10px;">
+        <div class="radio-option">
           <label>
             {{ radio.tag }}
-            <span style="font-weight: bold;">{{ radio.choice_label }}</span>
+            <span class="radio-label">{{ radio.choice_label }}</span>
           </label>
           {% if radio.choice_value == 'ACCIDENT' %}
-            <div style="font-size: 0.9em; color: #666; margin-left: 25px;">
-              Событие, в результате которого работник получил травму или иное повреждение здоровья при исполнении трудовых обязанностей.
-            </div>
+            <div class="field-hint">Событие, в результате которого работник получил травму или иное повреждение здоровья при исполнении трудовых обязанностей.</div>
           {% elif radio.choice_value == 'MICROTRAUMA' %}
-            <div style="font-size: 0.9em; color: #666; margin-left: 25px;">
-              Ссадины, кровоподтеки, ушибы мягких тканей и другие повреждения, не повлекшие расстройства здоровья или временной нетрудоспособности.
-            </div>
+            <div class="field-hint">Ссадины, кровоподтеки, ушибы мягких тканей и другие повреждения, не повлекшие расстройства здоровья или временной нетрудоспособности.</div>
           {% endif %}
         </div>
         {% endfor %}
       </div>
-    </p>
+      {% if form.incident_type.errors %}<div class="field-errors" role="alert">{{ form.incident_type.errors }}</div>{% endif %}
+    </fieldset>
 
-    <p>
-      <label for="{{ form.incident_date.id_for_label }}">Дата и время:</label>
+    <div class="form-group">
+      <label for="{{ form.incident_date.id_for_label }}">Дата и время</label>
       {{ form.incident_date }}
-    </p>
+      {% if form.incident_date.errors %}<div class="field-errors" role="alert">{{ form.incident_date.errors }}</div>{% endif %}
+    </div>
 
-    <p>
-      <label for="{{ form.description.id_for_label }}">Описание:</label>
+    <div class="form-group">
+      <label for="{{ form.description.id_for_label }}">Описание</label>
       {{ form.description }}
-    </p>
+      {% if form.description.errors %}<div class="field-errors" role="alert">{{ form.description.errors }}</div>{% endif %}
+    </div>
 
-    <p>
-      <label for="{{ form.actions_taken.id_for_label }}">Принятые меры:</label>
+    <div class="form-group">
+      <label for="{{ form.actions_taken.id_for_label }}">Принятые меры</label>
       {{ form.actions_taken }}
-    </p>
+      {% if form.actions_taken.errors %}<div class="field-errors" role="alert">{{ form.actions_taken.errors }}</div>{% endif %}
+    </div>
 
-    <button type="submit">Сохранить</button>
-    <a href="{% url 'incidents:incident_list' %}">Отмена</a>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Сохранить</button>
+      <a href="{% url 'incidents:incident_list' %}" class="button button-secondary">Отмена</a>
+    </div>
   </form>
 </section>
 {% endblock %}
