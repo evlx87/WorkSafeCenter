@@ -125,11 +125,13 @@ def _instruction(employee, instruction_type, training_date, next_training_date=N
 
 
 def _medical_check(employee, check_date, next_check_date):
-    return MedicalCheck.objects.create(
+    """Медосмотр с уникальным (employee, check_date); при коллизии — обновить next_check_date."""
+    check, created = MedicalCheck.objects.update_or_create(
         employee=employee,
         check_date=check_date,
-        next_check_date=next_check_date,
+        defaults={'next_check_date': next_check_date},
     )
+    return check
 
 
 def _site(name="Площадка №1"):
@@ -539,8 +541,9 @@ class ServicesTests(TestCase):
         today = date(2025, 1, 1)
         employee = _employee()
         _medical_check(employee, today - timedelta(days=400), today - timedelta(days=1))
-        _medical_check(employee, today - timedelta(days=400), today)
-        _medical_check(employee, today - timedelta(days=400), today + timedelta(days=30))
+        # employee+check_date уникальны (unique_together) — разные даты, не дубли
+        _medical_check(employee, today - timedelta(days=399), today)
+        _medical_check(employee, today - timedelta(days=398), today + timedelta(days=30))
         report = get_overdue_medical_checks(today=today)
         self.assertEqual(report["stats"]["total"], 3)
         self.assertEqual(report["stats"]["expired_count"], 1)
