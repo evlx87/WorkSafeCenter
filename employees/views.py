@@ -28,6 +28,7 @@ class EmployeeListView(LoginRequiredMixin, ListView):
     model = Employee
     template_name = 'employees/employee_list.html'
     context_object_name = 'employees'
+    paginate_by = 20
 
     def get_queryset(self):
         queryset = super().get_queryset().select_related('position', 'department')

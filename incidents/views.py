@@ -8,6 +8,7 @@ class IncidentListView(ListView):
     template_name = 'incidents/incident_list.html'
     context_object_name = 'incidents'
     ordering = ['-incident_date']
+    paginate_by = 20
 
 class IncidentCreateView(CreateView):
     model = Incident

@@ -28,7 +28,7 @@
         <a href="{% url 'incidents:incident_list' %}" style="color: #666; margin-left: 10px; font-size: 0.9em;">Сбросить</a>
     </form>
 
-    {% if incidents %}
+    {% if page_obj.object_list %}
     <table>
         <thead>
         <tr>
@@ -40,7 +40,7 @@
         </tr>
         </thead>
         <tbody>
-        {% for incident in incidents %}
+        {% for incident in page_obj.object_list %}
         <tr
             {% if incident.severity == 'critical' %}style="background-color: #fcebeb;"
             {% elif incident.severity == 'major' %}style="background-color: #fffaf0;"
@@ -83,6 +83,7 @@
         {% endfor %}
         </tbody>
     </table>
+    {% include "includes/pagination.html" with page_obj=page_obj %}
     {% else %}
     <p style="text-align: center; padding: 30px; color: #777;">Инциденты не зарегистрированы.</p>
     {% endif %}
