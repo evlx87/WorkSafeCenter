@@ -4,8 +4,8 @@
 
 ## Порядок выполнения (вектор развития)
 
-1. **Права на `media/` и `static/` для production-пользователя** — единственный незакрытый пункт безопасности. Локально проверено (ACL: `SYSTEM`/`Administrators`/`EVLX-PC\evlx` — полные права, посторонних нет). Оформить как фиксацию результата + короткий параграф в `SECURITY.md` о выдаче прав только app-пользователю при деплое. Не меняет код.
-2. **Миграция для индексов фильтрации отчётов** — `Meta.indexes` уже добавлены в 4 моделях (СОУТ/риски/медосмотры/документы/инциденты), но в БД появятся только после `makemigrations`. Сгенерировать миграцию отдельной веткой, проверить `manage.py makemigrations --check --dry-run` и 99 тестов. Закрывает пункт «индексы» раздела 3.
+1. **Права на `media/` и `static/` для production-пользователя** — закрыто. Локальная проверка ACL выполнена (`SYSTEM`/`Administrators`/`EVLX-PC\evlx` — полные права, посторонних нет; `media/` в репозитории отсутствует, создаётся Django при загрузке). Результат зафиксирован в `SECURITY.md` (раздел «Права на media/ и static/ (production)») с инструкцией для деплоя. Пункт раздела 2 отмечен `[x]`.
+2. **Миграция для индексов фильтрации отчётов** — закрыто. `Meta.indexes` объявлены в 4 моделях (СОУТ/риски, медосмотры, документы, инциденты); сгенерированы локальные файлы миграций (`assessments 0001`, `documents 0003`, `incidents 0002`, `medical_checks 0002`, `notifications 0002`, `organization 0002` — включая накопившиеся alter-поля), `manage.py makemigrations --check` чист, `migrate` на чистой `:memory:` БД — OK, 99 тестов зелёные. `migrations/` исключены из git (`.gitignore`: `migrations/` вместо `*/migrations/*`) — генерируются при деплое. Пункт раздела 3 «индексы» отмечен `[x]`.
 3. **Пагинация всех списков** — `employees` → `incidents` → `trainings` → `documents` → списки внутри отчётов. `Paginator` на уровне view + `page_obj` в шаблоне + `?page=N` сохраняется при фильтрах. Тесты: 1-я/2-я/пустая/`last` за пределами страница, сохранение querystring. Первый пункт с видимым пользователю эффектом и без новых зависимостей.
 4. **Аудит N+1 в `reports` и `trainings`** — `select_related`/`prefetch_related` + `assertNumQueries`-пороги на каждый сервис (`get_training_plan`, `get_overdue_trainings`, `get_overdue_medical_checks`, `get_sout_report`, `get_documents_report`, `get_risks_report`, `get_compliance_dashboard`). Не меняет поведение, идёт до кэша, потому что кэшировать неоптимальное бессмысленно.
 5. **Нормализация хранения дат** — привести строковые литералы дат в сервисах (`incidents`, `trainings`) к `date`/`DateField`; тесты на границы из этапа 1 становятся защитой от регресса. Тонкий, безопасный, без изменения поведения.
@@ -33,11 +33,11 @@
 - [x] Ограничить `LoginRequiredMiddleware`: белый список теперь покрывает все app-префиксы из `config/urls.py` (`/accounts/`, `/employees/`, `/trainings/`, `/organization/`, `/documents/`, `/medical-checks/`, `/incidents/`, `/notifications/`, `/reports/`, `/assessments/`); добавлен явный редирект для остальных `/accounts/`-маршрутов на логин.
 - [x] Добавить проверку срока действия файла-ключа 2FA и ротацию ключа (`accounts/backends.py`, `accounts/management/commands/generate_keys.py`, `accounts/models.py`).
 - [x] Запретить загрузку исполняемых расширений во всех `FileField`: добавлен общий `validate_file_extension` для `.exe/.bat/.cmd/.ps1/.sh/.js/.vbs/.scr/.com/.pif` и подключён к `Document.file` вместе с существующим `validate_pdf_or_image`.
-- [ ] Проверить права на `media/` и `static/` для production-пользователя (шаг 1 вектора — локально проверено, зафиксировать результат).
+- [x] Проверить права на `media/` и `static/` для production-пользователя (шаг 1 вектора — локально проверено, результат зафиксирован в `SECURITY.md`).
 
 ## 3. Данные и целостность (в работе — по вектору)
 
-- [x] Добавить индексы на поля фильтрации отчётов (`next_training_date`, `assessment_date`, `check_date`, `end_date`, `incident_date`, `last_update`) — объявлены в `Meta.indexes`; миграция — шаг 2 вектора.
+- [x] Добавить индексы на поля фильтрации отчётов (`next_training_date`, `assessment_date`, `check_date`, `end_date`, `incident_date`, `last_update`) — объявлены в `Meta.indexes`, миграция сгенерирована (шаг 2 вектора), `makemigrations --check` чист.
 - [ ] Убрать жёсткие уникальные имена в тестах: использовать фабрики/суффиксы вместо фиксированных «Инженер», «Оператор» (шаг 6 вектора).
 - [ ] Добавить `unique_together` там, где бизнес-правило требует пару полей, а не одно имя.
 - [ ] Нормализовать хранение дат: привести все модельные поля к `DateField` без строковых литералов в сервисах (шаг 5 вектора).
