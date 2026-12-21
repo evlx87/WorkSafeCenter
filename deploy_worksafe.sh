@@ -176,11 +176,18 @@ echo "== 6/10 PostgreSQL: БД и пользователь =="
 if ! systemctl is-active --quiet postgresql; then
   systemctl enable --now postgresql
 fi
-# DB_PASSWORD уже сгенерирован в шаге 0 (не пустой при set -u). Идемпотентно:
-# если пользователь уже есть (повторный запуск) — пароль не трогаем (не ALTER ROLE),
-# только гарантируем БД и права.
-su - postgres -c "psql -tc \"SELECT 1 FROM pg_roles WHERE rolname='${PG_USER}';\"" | grep -q 1 || \
+# DB_PASSWORD уже сгенерирован в шаге 0 (не пустой при set -u). Идемпотентно и с синхронизацией пароля:
+# 1) пользователя нет — CREATE USER с паролем из .env;
+# 2) пользователь есть — пароль из .env мог не совпасть с ранним запуском (пароль генерировался ДО записи
+#    .env, но CREATE USER на первом прогоне не выполнился из-за падения шага 5/7) — гарантированно
+#    синхронизируем: ALTER ROLE ... WITH PASSWORD. Повторные запуски: ALTER на тот же пароль безопасен
+#    (scram-sha-256 хэш пересчитается одинаково при той же строке), миграция потом пройдёт.
+if su - postgres -c "psql -tc \"SELECT 1 FROM pg_roles WHERE rolname='${PG_USER}';\"" | grep -q 1; then
+  su - postgres -c "psql -c \"ALTER ROLE ${PG_USER} WITH PASSWORD '${DB_PASSWORD}';\""
+else
   su - postgres -c "psql -c \"CREATE USER ${PG_USER} WITH PASSWORD '${DB_PASSWORD}';\""
+fi
+# БД: создаём только если нет (OWNER не меняем у существующей — не трогаем данные).
 su - postgres -c "psql -tc \"SELECT 1 FROM pg_database WHERE datname='${PG_DB}';\"" | grep -q 1 || \
   su - postgres -c "psql -c \"CREATE DATABASE ${PG_DB} OWNER ${PG_USER};\""
 su - postgres -c "psql -c \"GRANT ALL PRIVILEGES ON DATABASE ${PG_DB} TO ${PG_USER};\""
