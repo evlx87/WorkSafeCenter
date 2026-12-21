@@ -1,5 +1,7 @@
 from django.test import TestCase
 
+import uuid
+
 from assessments.models import Workplace
 from organization.models import Department, Position, Site
 
@@ -8,12 +10,12 @@ class AssessmentsModelsTests(TestCase):
     def setUp(self):
         from organization.models import OrganizationSafetyInfo
 
-        self.department = Department.objects.create(name="Цех №1")
-        self.position = Position.objects.create(name="Оператор", department=self.department)
-        self.organization = OrganizationSafetyInfo.objects.create(name_full="ООО Тест оценки")
+        self.department = Department.objects.create(name=f"Цех №1 {uuid.uuid4()}")
+        self.position = Position.objects.create(name=f"Оператор {uuid.uuid4()}", department=self.department)
+        self.organization = OrganizationSafetyInfo.objects.create(name_full=f"ООО Тест оценки {uuid.uuid4()}")
         self.site = Site.objects.create(
             organization=self.organization,
-            name="Площадка А",
+            name=f"Площадка А {uuid.uuid4()}",
             address="ул. Тестовая, 1",
             ot_responsible_name="Иванов И.И.",
         )

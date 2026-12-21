@@ -1,6 +1,8 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 
+import uuid
+
 from employees.models import Employee
 from medical_checks.models import MedicalCheck
 from organization.models import Department, Position
@@ -9,8 +11,8 @@ from organization.models import Department, Position
 class MedicalChecksModelsTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_superuser("admin", "admin@example.com", "pass")
-        department = Department.objects.create(name="Отдел")
-        position = Position.objects.create(name="Инженер", department=department)
+        department = Department.objects.create(name=f"Отдел {uuid.uuid4()}")
+        position = Position.objects.create(name=f"Инженер {uuid.uuid4()}", department=department)
         self.employee = Employee.objects.create(
             first_name="Мария",
             last_name="Медик",

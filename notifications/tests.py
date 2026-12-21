@@ -1,6 +1,8 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 
+import uuid
+
 from organization.models import Department, Position
 from employees.models import Employee
 from notifications.models import Notification
@@ -10,8 +12,8 @@ class NotificationsModelsTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_superuser("admin", "admin@example.com", "pass")
         self.client.login(username="admin", password="pass")
-        self.department = Department.objects.create(name="Отдел уведомлений")
-        self.position = Position.objects.create(name="Специалист", department=self.department)
+        self.department = Department.objects.create(name=f"Отдел уведомлений {uuid.uuid4()}")
+        self.position = Position.objects.create(name=f"Специалист {uuid.uuid4()}", department=self.department)
         self.employee = Employee.objects.create(
             first_name="Тест",
             last_name="Уведомление",

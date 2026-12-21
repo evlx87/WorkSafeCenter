@@ -1,14 +1,16 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 
+import uuid
+
 from employees.models import Employee
 from organization.models import Department, Position
 
 
 class EmployeesModelsTests(TestCase):
     def setUp(self):
-        self.department = Department.objects.create(name="Отдел тестирования")
-        self.position = Position.objects.create(name="Инженер-рабочий", department=self.department)
+        self.department = Department.objects.create(name=f"Отдел тестирования {uuid.uuid4()}")
+        self.position = Position.objects.create(name=f"Инженер-рабочий {uuid.uuid4()}", department=self.department)
 
     def test_employee_str(self):
         employee = Employee.objects.create(

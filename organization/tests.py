@@ -1,17 +1,21 @@
 from django.test import TestCase
 
+import uuid
+
 from organization.models import Department, OrganizationSafetyInfo, Position, Site
 
 
 class OrganizationModelsTests(TestCase):
     def test_department_str(self):
-        department = Department.objects.create(name="Отдел кадров")
-        self.assertEqual(str(department), "Отдел кадров")
+        department_name = f"Отдел кадров {uuid.uuid4()}"
+        department = Department.objects.create(name=department_name)
+        self.assertEqual(str(department), department_name)
 
     def test_position_str(self):
-        department = Department.objects.create(name="Отдел")
-        position = Position.objects.create(name="Бухгалтер", department=department)
-        self.assertEqual(str(position), "Бухгалтер")
+        department = Department.objects.create(name=f"Отдел {uuid.uuid4()}")
+        position_name = f"Бухгалтер {uuid.uuid4()}"
+        position = Position.objects.create(name=position_name, department=department)
+        self.assertEqual(str(position), position_name)
 
     def test_site_str(self):
         org = OrganizationSafetyInfo.objects.create(name_full="ООО Тест", ogrn="1027700000002")
