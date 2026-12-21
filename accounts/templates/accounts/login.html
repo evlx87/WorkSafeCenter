@@ -37,9 +37,12 @@
       </div>
 
       <div class="form-group">
-        <label for="{{ form.auth_file.id_for_label }}">Файл-ключ (.key)</label>
+        <label for="{{ form.auth_file.id_for_label }}">Файл-ключ (.key) — необязательно, если ключ не выдавался</label>
         <div class="file-input-wrapper">{{ form.auth_file }}</div>
-        <small class="help-text">Это ваш персональный файл для входа в систему. Не передавайте его другим лицам!</small>
+        <small class="help-text">
+            Это ваш персональный файл для входа в систему (2FA). Не передавайте его другим лицам!
+            Если администратор не выдавал вам файл-ключ — оставьте поле пустым: достаточно логина и пароля.
+        </small>
       </div>
 
       <button type="submit" class="button button-primary button-block">Войти</button>

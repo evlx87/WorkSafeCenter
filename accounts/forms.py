@@ -10,5 +10,5 @@ class LoginForm(forms.Form):
     auth_file = forms.FileField(
         label="Файл-ключ (.key)",
         help_text="Загрузите ваш персональный файл-ключ для входа",
-        required=True
+        required=False
     )
