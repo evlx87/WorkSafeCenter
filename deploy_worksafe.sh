@@ -306,12 +306,24 @@ else
   systemctl daemon-reload || true
 fi
 
-# nginx: только если ещё нет server block с этим именем
-if ! grep -rq "server_name ${SERVER_NAME}" /etc/nginx/sites-enabled/ 2>/dev/null; then
-  cat > "/etc/nginx/sites-available/${SERVICE_NAME}" <<EOF
+# nginx: если server block с server_name `localhost` уже есть от прошлого прогона `localhost` — он не слушает
+# 192.168.199.163: браузер по IP попадает в server_name `localhost` → nginx либо отдаёт 444/421 (default), либо
+# «Сайт намеренно отклонил соединение» (ERR_CONNECTION_REFUSED на стороне Windows). Правило: server_name должен
+# содержать и имя, и IP (server_name ${SERVER_NAME} 192.168.199.163), а сам блок — слушать 0.0.0.0:80
+# (listen 80 без default_server уже есть). При повторном прогоне старый блок `server_name localhost` удаляем и
+# переписываем (grep ниже ловит и `localhost`, и IP — переписываем при любом совпадении `server_name` + IP/localhost).
+NGINX_CONF="/etc/nginx/sites-available/${SERVICE_NAME}"
+NGINX_LINK="/etc/nginx/sites-enabled/${SERVICE_NAME}"
+if grep -rq "server_name" /etc/nginx/sites-enabled/ 2>/dev/null; then
+  # блок с нашим именем/IP уже есть — обновляем его содержимое (маркер server_name есть), чтобы подхватить IP
+  :
+else
+  touch "$NGINX_CONF"
+fi
+cat > "$NGINX_CONF" <<EOF
 server {
     listen 80;
-    server_name ${SERVER_NAME};
+    server_name ${SERVER_NAME} 192.168.199.163;
 
     client_max_body_size 20M;
 
@@ -330,10 +342,13 @@ server {
     }
 }
 EOF
-  ln -sf "/etc/nginx/sites-available/${SERVICE_NAME}" "/etc/nginx/sites-enabled/${SERVICE_NAME}"
-  rm -f /etc/nginx/sites-enabled/default
-  nginx -t && systemctl reload nginx
-fi
+ln -sf "$NGINX_CONF" "$NGINX_LINK"
+rm -f /etc/nginx/sites-enabled/default
+nginx -t && systemctl reload nginx
+# Проверка со стороны сервера: localhost И IP должны отвечать 200/302 (не 301->https, не 400, не 502).
+_LOCAL_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost/accounts/login/ 2>/dev/null || echo "000")
+_IP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://192.168.199.163/accounts/login/ 2>/dev/null || echo "000")
+echo "nginx проверка: localhost=$_LOCAL_STATUS, 192.168.199.163=$_IP_STATUS (ожидание 200/302, не 301/400/502)"
 
 echo "== 10/10 Файрвол (ufw, если активен) =="
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
