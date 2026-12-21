@@ -1,32 +1,64 @@
 {% extends 'base.html' %}
-{% block title %}
-WorkSafeCenter - Статистика по инцидентам
-{% endblock %}
+{% block title %}WorkSafeCenter - Статистика по инцидентам{% endblock %}
 {% block content %}
 <section>
-  <h2>Статистика по инцидентам</h2>
-  <p>Общее количество зарегистрированных инцидентов, сгруппированных по типам.</p>
-  {% if incident_stats %}
-  <table border="1" cellpadding="5" cellspacing="0" width="60%">
-    <thead>
-      <tr>
-        <th>Тип инцидента</th>
-        <th>Количество</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for stat in incident_stats %}
-      <tr>
-        <td>{{ stat.type_name }}</td>
-        <td>{{ stat.count }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-  <p>Зарегистрированных инцидентов не найдено.</p>
-  {% endif %}
-  <br>
-  <a href="{% url 'reports:reports_index' %}">Назад к списку отчетов</a>
+    <div class="section-header">
+        <h2>Статистика по инцидентам</h2>
+        <a href="{% url 'reports:reports_index' %}" class="button button-secondary">Назад к отчетам</a>
+    </div>
+    <p class="report-lead">
+        Зарегистрированные инциденты, сгруппированные по типам. Доля показывает вклад типа в общее количество инцидентов.
+    </p>
+
+    <div class="report-actions-bar">
+        <a href="{% url 'reports:incident_statistics_export' 'xlsx' %}" class="button-small">Экспорт в Excel</a>
+        <a href="{% url 'reports:incident_statistics_export' 'pdf' %}" class="button-small">Экспорт в PDF</a>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-card summary-primary">
+            <h4>Всего инцидентов</h4>
+            <p class="value">{{ stats.total }}</p>
+            <p class="summary-note">Все зарегистрированные случаи</p>
+        </div>
+        <div class="summary-card summary-accent">
+            <h4>Видов инцидентов</h4>
+            <p class="value">{{ stats.types_count }}</p>
+            <p class="summary-note">Типов с зарегистрированными случаями</p>
+        </div>
+    </div>
+
+    {% if items %}
+    <div class="report-table-wrap report-table-wrap--compact">
+        <table>
+            <thead>
+                <tr>
+                    <th>Тип инцидента</th>
+                    <th>Количество</th>
+                    <th>Доля, %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="cell-strong">{{ item.type_name }}</td>
+                    <td class="cell-num">{{ item.count }}</td>
+                    <td class="cell-num">{{ item.share }}</td>
+                </tr>
+                {% endfor %}
+                <tr>
+                    <td class="cell-strong">Итого</td>
+                    <td class="cell-num"><strong>{{ total }}</strong></td>
+                    <td class="cell-num">100</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <strong>Зарегистрированных инцидентов не найдено</strong>
+        Статистика появится после регистрации первого инцидента.
+    </div>
+    {% endif %}
 </section>
 {% endblock %}

@@ -1,233 +1,175 @@
 {% extends 'base.html' %}
 {% block title %}WorkSafeCenter - Отчеты и аналитика{% endblock %}
 {% block content %}
-<section style="background: transparent; box-shadow: none; padding: 0;">
-  <div class="section-header" style="border-bottom: none; margin-bottom: 20px;">
-    <h2 style="margin: 0;">📊 Центр отчетов и аналитики</h2>
-    <div style="display: flex; gap: 10px;">
-      <a href="{% url 'index' %}" class="button" style="background-color: #6c757d;">
-        ← Назад на панель
-      </a>
+<section class="reports-plain-section">
+    <div class="section-header reports-page-header">
+        <h2 class="reports-heading">Центр отчетов и аналитики</h2>
+        <a href="{% url 'index' %}" class="button button-secondary">Назад на панель</a>
     </div>
-  </div>
 </section>
 
 <section>
-  <h3 style="margin-top: 0; color: var(--primary-color); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold);">
-    Доступные отчеты
-  </h3>
-  <p style="color: #666; margin-bottom: 20px; font-size: var(--font-size-sm);">
-    Выберите интересующий тип отчета для получения сводной информации и экспорта данных
-  </p>
+    <h3 class="reports-heading">Доступные отчеты</h3>
+    <p class="reports-intro">
+        Выберите отчет, чтобы посмотреть данные на экране и выгрузить их в Excel или PDF.
+    </p>
 
-  <div class="reports-grid">
-    <!-- Отчет по обучению -->
-    <div class="report-card">
-      <div class="report-icon" style="background-color: #3498db; color: white;">
-        📚
-      </div>
-      <div class="report-content">
-        <h3>Обучение и инструктажи</h3>
-        <p class="report-description">
-          Анализ просрочек, ближайших сроков и покрытия сотрудников обучением
-        </p>
-        <div class="report-meta">
-          <span class="report-tag">Excel</span>
-          <span class="report-tag">PDF</span>
-        </div>
-      </div>
-      <div class="report-actions">
-        <a href="{% url 'reports:overdue_trainings_report' %}" class="button report-btn">
-          Сформировать отчет
-        </a>
-      </div>
-    </div>
+    <div class="reports-grid">
+        <article class="report-card">
+            <div class="report-icon report-icon--training" aria-hidden="true">ОТ</div>
+            <div class="report-content">
+                <h3>Обучение и инструктажи</h3>
+                <p class="report-description">
+                    Инструктажи с истекшим сроком и сроки, которые истекают в ближайшие 30 дней
+                </p>
+                <div class="report-meta">
+                    <span class="report-tag">Excel</span>
+                    <span class="report-tag">PDF</span>
+                </div>
+            </div>
+            <div class="report-actions">
+                <a href="{% url 'reports:overdue_trainings_report' %}" class="button report-btn">Сформировать отчет</a>
+            </div>
+        </article>
 
-    <!-- Отчет по медосмотрам -->
-    <div class="report-card">
-      <div class="report-icon" style="background-color: #e74c3c; color: white;">
-        🩺
-      </div>
-      <div class="report-content">
-        <h3>Медицинские осмотры</h3>
-        <p class="report-description">
-          Состояние годности, список на прохождение в следующем квартале
-        </p>
-        <div class="report-meta">
-          <span class="report-tag">Excel</span>
-          <span class="report-tag warning">Срочно</span>
-        </div>
-      </div>
-      <div class="report-actions">
-        <a href="{% url 'reports:overdue_medical_checks_report' %}" class="button report-btn" style="background-color: #e74c3c;">
-          Сформировать отчет
-        </a>
-      </div>
-    </div>
+        <article class="report-card">
+            <div class="report-icon report-icon--medical" aria-hidden="true">МО</div>
+            <div class="report-content">
+                <h3>Медицинские осмотры</h3>
+                <p class="report-description">
+                    Сотрудники с просроченными медосмотрами и с осмотрами, срок которых истекает в ближайшие 30 дней
+                </p>
+                <div class="report-meta">
+                    <span class="report-tag">Excel</span>
+                    <span class="report-tag">PDF</span>
+                </div>
+            </div>
+            <div class="report-actions">
+                <a href="{% url 'reports:overdue_medical_checks_report' %}" class="button report-btn">Сформировать отчет</a>
+            </div>
+        </article>
 
-    <!-- Статистика по инцидентам -->
-    <div class="report-card">
-      <div class="report-icon" style="background-color: #f39c12; color: white;">
-        📈
-      </div>
-      <div class="report-content">
-        <h3>Статистика по инцидентам</h3>
-        <p class="report-description">
-          Частота, тяжесть, анализ мест происшествий за период
-        </p>
-        <div class="report-meta">
-          <span class="report-tag">Статистика</span>
-          <span class="report-tag">Графики</span>
-        </div>
-      </div>
-      <div class="report-actions">
-        <a href="{% url 'reports:incident_statistics_report' %}" class="button report-btn" style="background-color: #f39c12;">
-          Сформировать отчет
-        </a>
-      </div>
-    </div>
+        <article class="report-card">
+            <div class="report-icon report-icon--incidents" aria-hidden="true">ИН</div>
+            <div class="report-content">
+                <h3>Статистика по инцидентам</h3>
+                <p class="report-description">
+                    Количество зарегистрированных инцидентов по типам и доля каждого типа
+                </p>
+                <div class="report-meta">
+                    <span class="report-tag">Excel</span>
+                    <span class="report-tag">PDF</span>
+                </div>
+            </div>
+            <div class="report-actions">
+                <a href="{% url 'reports:incident_statistics_report' %}" class="button report-btn">Сформировать отчет</a>
+            </div>
+        </article>
 
-    <!-- Сводный реестр сотрудников -->
-    <div class="report-card">
-      <div class="report-icon" style="background-color: #27ae60; color: white;">
-        👥
-      </div>
-      <div class="report-content">
-        <h3>Сводный реестр сотрудников</h3>
-        <p class="report-description">
-          Полный список сотрудников с ключевыми данными для выгрузки
-        </p>
-        <div class="report-meta">
-          <span class="report-tag">Excel</span>
-          <span class="report-tag">PDF</span>
-        </div>
-      </div>
-      <div class="report-actions">
-        <a href="#" class="button report-btn" style="background-color: #27ae60;">
-          Сформировать отчет
-        </a>
-      </div>
-    </div>
+        <article class="report-card">
+            <div class="report-icon report-icon--plan" aria-hidden="true">ПЛ</div>
+            <div class="report-content">
+                <h3>План-график обучения</h3>
+                <p class="report-description">
+                    Сотрудники, которых нужно направить на обучение, с приоритетами и сроками действия допуска
+                </p>
+                <div class="report-meta">
+                    <span class="report-tag">Планирование</span>
+                    <span class="report-tag">Excel</span>
+                    <span class="report-tag">PDF</span>
+                </div>
+            </div>
+            <div class="report-actions">
+                <a href="{% url 'reports:training_plan_report' %}" class="button report-btn">Открыть план</a>
+            </div>
+        </article>
 
-    <!-- План-график обучения -->
-    <div class="report-card">
-      <div class="report-icon" style="background-color: #9b59b6; color: white;">
-        📅
-      </div>
-      <div class="report-content">
-        <h3>План-график обучения</h3>
-        <p class="report-description">
-          Формирование списков на обучение по программам и должностным критериям
-        </p>
-        <div class="report-meta">
-          <span class="report-tag">Планирование</span>
-          <span class="report-tag">Excel</span>
-        </div>
-      </div>
-      <div class="report-actions">
-        <a href="{% url 'reports:training_plan_report' %}" class="button report-btn" style="background-color: #9b59b6;">
-          Открыть план
-        </a>
-      </div>
-    </div>
+        <article class="report-card">
+            <div class="report-icon report-icon--sout" aria-hidden="true">СУ</div>
+            <div class="report-content">
+                <h3>Специальная оценка условий труда</h3>
+                <p class="report-description">
+                    Статус СОУТ по рабочим местам, класс условий труда и сроки следующей оценки
+                </p>
+                <div class="report-meta">
+                    <span class="report-tag">СОУТ</span>
+                    <span class="report-tag">Excel</span>
+                    <span class="report-tag">PDF</span>
+                </div>
+            </div>
+            <div class="report-actions">
+                <a href="{% url 'reports:sout_report' %}" class="button report-btn">Сформировать отчет</a>
+            </div>
+        </article>
 
-    <!-- Отчет по СОУТ -->
-    <div class="report-card">
-      <div class="report-icon" style="background-color: #16a085; color: white;">
-        📋
-      </div>
-      <div class="report-content">
-        <h3>Специальная оценка условий труда</h3>
-        <p class="report-description">
-          Статус проведения СОУТ по рабочим местам, сроки следующих оценок
-        </p>
-        <div class="report-meta">
-          <span class="report-tag">СОУТ</span>
-          <span class="report-tag warning">Планирование</span>
-        </div>
-      </div>
-      <div class="report-actions">
-        <a href="{% url 'reports:sout_report' %}" class="button report-btn" style="background-color: #16a085;">
-          Сформировать отчет
-        </a>
-      </div>
-    </div>
+        <article class="report-card">
+            <div class="report-icon report-icon--documents" aria-hidden="true">ДК</div>
+            <div class="report-content">
+                <h3>Реестр нормативных документов</h3>
+                <p class="report-description">
+                    Документы организации, сроки их действия и статусы: действует, истекает, просрочен
+                </p>
+                <div class="report-meta">
+                    <span class="report-tag">Документы</span>
+                    <span class="report-tag">Excel</span>
+                    <span class="report-tag">PDF</span>
+                </div>
+            </div>
+            <div class="report-actions">
+                <a href="{% url 'reports:documents_report' %}" class="button report-btn">Сформировать отчет</a>
+            </div>
+        </article>
 
-    <!-- Отчет по документам -->
-    <div class="report-card">
-      <div class="report-icon" style="background-color: #2980b9; color: white;">
-        📄
-      </div>
-      <div class="report-content">
-        <h3>Реестр нормативных документов</h3>
-        <p class="report-description">
-          Список действующих документов, сроки действия, ответственные лица
-        </p>
-        <div class="report-meta">
-          <span class="report-tag">Документы</span>
-          <span class="report-tag">Excel</span>
-        </div>
-      </div>
-      <div class="report-actions">
-        <a href="{% url 'documents:documents_list' %}" class="button report-btn" style="background-color: #2980b9;">
-          Сформировать отчет
-        </a>
-      </div>
+        <article class="report-card">
+            <div class="report-icon report-icon--risks" aria-hidden="true">РС</div>
+            <div class="report-content">
+                <h3>Профессиональные риски</h3>
+                <p class="report-description">
+                    Оценки рисков по рабочим местам: источник опасности, опасное событие и меры управления
+                </p>
+                <div class="report-meta">
+                    <span class="report-tag">Риски</span>
+                    <span class="report-tag">Excel</span>
+                    <span class="report-tag">PDF</span>
+                </div>
+            </div>
+            <div class="report-actions">
+                <a href="{% url 'reports:risks_report' %}" class="button report-btn">Сформировать отчет</a>
+            </div>
+        </article>
     </div>
-
-    <!-- Отчет по профессиональным рискам -->
-    <div class="report-card">
-      <div class="report-icon" style="background-color: #d35400; color: white;">
-        ⚠️
-      </div>
-      <div class="report-content">
-        <h3>Профессиональные риски</h3>
-        <p class="report-description">
-          Анализ идентифицированных рисков, меры по снижению, эффективность
-        </p>
-        <div class="report-meta">
-          <span class="report-tag">Риски</span>
-          <span class="report-tag">Анализ</span>
-        </div>
-      </div>
-      <div class="report-actions">
-        <a href="{% url 'assessments:workplace_list' %}" class="button report-btn" style="background-color: #d35400;">
-          Сформировать отчет
-        </a>
-      </div>
-    </div>
-  </div>
 </section>
 
-<section style="margin-top: 30px;">
-  <div class="section-header">
-    <h3>📈 Статистика системы</h3>
-  </div>
-
-  <div class="summary-grid">
-    <div class="summary-card summary-primary">
-      <h4>Всего сотрудников</h4>
-      <p class="value">{{ total_employees_count|default:"-" }}</p>
-      <p class="summary-note">Активных в системе</p>
+<section>
+    <div class="section-header">
+        <h3>Статистика системы</h3>
+        <a href="{% url 'reports:compliance_dashboard' %}" class="button button-secondary">Панель соответствия</a>
     </div>
 
-    <div class="summary-card summary-accent">
-      <h4>Программ обучения</h4>
-      <p class="value">{{ total_programs_count|default:"-" }}</p>
-      <p class="summary-note">В реестре</p>
-    </div>
+    <div class="summary-grid summary-grid--four">
+        <div class="summary-card summary-primary">
+            <h4>Всего сотрудников</h4>
+            <p class="value">{{ total_employees_count|default:"0" }}</p>
+            <p class="summary-note">Активных в системе</p>
+        </div>
 
-    <div class="summary-card summary-warning">
-      <h4>Просроченных записей</h4>
-      <p class="value">{{ overdue_count|default:"-" }}</p>
-      <p class="summary-note">Требуют внимания</p>
-    </div>
+        <div class="summary-card summary-accent">
+            <h4>Программ обучения</h4>
+            <p class="value">{{ total_programs_count|default:"0" }}</p>
+            <p class="summary-note">В реестре</p>
+        </div>
 
-    <div class="summary-card summary-danger">
-      <h4>Инцидентов в этом году</h4>
-      <p class="value">{{ incidents_this_year|default:"-" }}</p>
-      <p class="summary-note">По состоянию на сегодня</p>
+        <div class="summary-card summary-warning">
+            <h4>Просроченных записей</h4>
+            <p class="value">{{ overdue_count|default:"0" }}</p>
+            <p class="summary-note">Обучение, инструктажи и медосмотры</p>
+        </div>
+
+        <div class="summary-card summary-danger">
+            <h4>Инцидентов в этом году</h4>
+            <p class="value">{{ incidents_this_year|default:"0" }}</p>
+            <p class="summary-note">По состоянию на сегодня</p>
+        </div>
     </div>
-  </div>
 </section>
 {% endblock %}

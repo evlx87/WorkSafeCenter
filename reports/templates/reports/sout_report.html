@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}WorkSafeCenter - Специальная оценка условий труда{% endblock %}
+{% block content %}
+<section>
+    <div class="section-header">
+        <h2>Специальная оценка условий труда</h2>
+        <a href="{% url 'reports:reports_index' %}" class="button button-secondary">Назад к отчетам</a>
+    </div>
+    <p class="report-lead">
+        Статус СОУТ по рабочим местам, класс условий труда и сроки следующей оценки. Истекающими считаются оценки со сроком в ближайшие 90 дней.
+    </p>
+
+    <div class="report-actions-bar">
+        <a href="{% url 'reports:sout_export' 'xlsx' %}" class="button-small">Экспорт в Excel</a>
+        <a href="{% url 'reports:sout_export' 'pdf' %}" class="button-small">Экспорт в PDF</a>
+    </div>
+
+    <div class="summary-grid summary-grid--five">
+        <div class="summary-card summary-primary">
+            <h4>Всего рабочих мест</h4>
+            <p class="value">{{ stats.total }}</p>
+            <p class="summary-note">В реестре</p>
+        </div>
+        <div class="summary-card summary-info">
+            <h4>Не проводилась</h4>
+            <p class="value">{{ stats.not_conducted }}</p>
+            <p class="summary-note">Нет результатов СОУТ</p>
+        </div>
+        <div class="summary-card summary-danger">
+            <h4>Просрочена</h4>
+            <p class="value">{{ stats.expired }}</p>
+            <p class="summary-note">Срок следующей оценки истек</p>
+        </div>
+        <div class="summary-card summary-warning">
+            <h4>Истекает</h4>
+            <p class="value">{{ stats.warning }}</p>
+            <p class="summary-note">В ближайшие 90 дней</p>
+        </div>
+        <div class="summary-card summary-success">
+            <h4>Актуальна</h4>
+            <p class="value">{{ stats.valid }}</p>
+            <p class="summary-note">Срок еще не подходит</p>
+        </div>
+    </div>
+
+    {% if items %}
+    <div class="report-table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>№ рабочего места</th>
+                    <th>Должность</th>
+                    <th>Площадка</th>
+                    <th>Дата СОУТ</th>
+                    <th>Следующая оценка</th>
+                    <th>Класс условий труда</th>
+                    <th>Номер отчета</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="cell-strong cell-nowrap">{{ item.number }}</td>
+                    <td>{{ item.position|default:"-" }}</td>
+                    <td>{{ item.site|default:"-" }}</td>
+                    <td class="cell-nowrap">{{ item.assessment_date|date:"d.m.Y"|default:"-" }}</td>
+                    <td class="cell-nowrap">{{ item.next_assessment_date|date:"d.m.Y"|default:"-" }}</td>
+                    <td>{{ item.class_conditions|default:"-" }}</td>
+                    <td>{{ item.report_number|default:"-" }}</td>
+                    <td>
+                        {% if item.status == 'expired' %}
+                        <span class="badge badge-danger">{{ item.status_label }}</span>
+                        {% elif item.status == 'warning' %}
+                        <span class="badge badge-warning">{{ item.status_label }}</span>
+                        {% elif item.status == 'valid' %}
+                        <span class="badge badge-success">{{ item.status_label }}</span>
+                        {% else %}
+                        <span class="badge badge-info">{{ item.status_label }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <strong>Рабочих мест не найдено</strong>
+        Добавьте рабочие места и результаты СОУТ, чтобы сформировать отчет.
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
