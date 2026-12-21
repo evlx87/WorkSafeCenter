@@ -44,7 +44,7 @@
       <span>{{ compliance_rate }}%</span>
     </div>
     <div class="progress" role="progressbar" aria-label="Процент соответствия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ compliance_rate }}">
-      <div class="progress__fill {% if compliance_rate >= 80 %}progress-fill--high{% elif compliance_rate >= 50 %}progress-fill--medium{% else %}progress-fill--low{% endif %}" style="width: {{ compliance_rate }}%"></div>
+      <div class="progress__fill progress-fill--{% if compliance_rate >= 80 %}high{% elif compliance_rate >= 50 %}medium{% else %}low{% endif %}"></div>
     </div>
   </div>
 </section>

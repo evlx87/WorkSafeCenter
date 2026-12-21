@@ -13,7 +13,7 @@
   <div class="grid-2">
     <div class="flex-column">
       <article class="profile-card">
-        <div class="page-header" style="margin-bottom: 15px;">
+        <div class="page-header page-header--compact">
           <h3 class="profile-title">{{ safety_info.name_full|default:"Название организации не указано" }}</h3>
           <a href="{% url 'organization:safety_info_edit' %}" class="button button-secondary button-small" title="Редактировать">Ред.</a>
         </div>
