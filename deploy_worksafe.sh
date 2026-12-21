@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+#
+# deploy_worksafe.sh — установка WorkSafeCenter на Ubuntu (production).
+#
+# Что делает (идемпотентно):
+#   1. Системные пакеты: python3, python3-venv, python3-pip, postgresql, nginx, supervisor.
+#   2. Пользователь ОС 'wsc' (без пароля, с sudo), каталог проекта /srv/worksafecenter.
+#   3. git clone/pull проекта в /srv/worksafecenter/app (ветка main).
+#   4. venv + pip install -r requirements.txt (без psycopg2-binary в production? — ставим как есть).
+#   5. .env из env.sample + сгенерированные SECRET_KEY / FIELD_ENCRYPTION_KEY / пароли БД.
+#   6. PostgreSQL: БД worksafe + пользователь worksafe, права, pg_hba на localhost trust/md5.
+#   7. python manage.py migrate, collectstatic --noinput (DJANGO_ENV=production).
+#   8. Создание пользователей через management-команду (см. шаг 9):
+#        - администратор: admin / admin@worksafecenter.local / пароль из --admin-password (или сгенерирован);
+#        - тестовый: testuser / test@worksafecenter.local / пароль из --test-password (или сгенерирован), группа «Наблюдатель».
+#   9. systemd: gunicorn (wsgi) + nginx server block + supervisor не нужен (gunicorn через systemd).
+#  10. Файрвол: ufw allow 22,80,443 (если ufw активен).
+#
+# Запуск (на сервере, один раз, от root или с sudo):
+#   sudo -i
+#   curl -fsSL https://ваш-репозиторий/deploy_worksafe.sh -o /tmp/deploy_worksafe.sh
+#   bash /tmp/deploy_worksafe.sh
+#   # или интерактивно с паролями:
+#   bash /tmp/deploy_worksafe.sh --admin-password '...' --test-password '...'
+#
+# Требования: Ubuntu 22.04/24.04, сеть до github.com и pypi.org, домен/localhost.
+# После установки: https://<host>/accounts/login/  (админ: admin / <пароль>).
+
+set -euo pipefail
+
+# ---------------- Конфигурация (можно менять до запуска) ----------------
+PROJECT_USER="wsc"
+PROJECT_GROUP="wsc"
+PROJECT_DIR="/srv/worksafecenter"
+REPO_URL="https://github.com/evlx87/WorkSafeCenter.git"
+REPO_BRANCH="main"
+APP_DIR="${PROJECT_DIR}/app"
+VENV_DIR="${PROJECT_DIR}/venv"
+ENV_FILE="${APP_DIR}/.env"
+LOG_DIR="${PROJECT_DIR}/logs"
+SERVICE_NAME="worksafecenter"
+
+# PostgreSQL
+PG_DB="worksafe"
+PG_USER="worksafe"
+PG_HOST="localhost"
+PG_PORT="5432"
+
+# Nginx
+SERVER_NAME="localhost"
+
+# ---------------- Пароли (по умолчанию генерируются) ----------------
+ADMIN_PASSWORD=""
+TEST_PASSWORD=""
+ADMIN_USERNAME="admin"
+ADMIN_EMAIL="admin@worksafecenter.local"
+TEST_USERNAME="testuser"
+TEST_EMAIL="test@worksafecenter.local"
+TEST_GROUP="Наблюдатель"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --admin-password) ADMIN_PASSWORD="$2"; shift 2 ;;
+    --test-password)  TEST_PASSWORD="$2";  shift 2 ;;
+    --admin-username) ADMIN_USERNAME="$2"; shift 2 ;;
+    --test-username)  TEST_USERNAME="$2";  shift 2 ;;
+    --server-name)    SERVER_NAME="$2";    shift 2 ;;
+    --repo-url)       REPO_URL="$2";       shift 2 ;;
+    --branch)         REPO_BRANCH="$2";    shift 2 ;;
+    *) echo "Неизвестный аргумент: $1"; exit 1 ;;
+  esac
+done
+
+gen_password() {
+  python3 -c "import secrets; print(secrets.token_urlsafe(16))" 2>/dev/null || \
+    head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9_-' | head -c 24
+}
+
+: "${ADMIN_PASSWORD:=$(gen_password)}"
+: "${TEST_PASSWORD:=$(gen_password)}"
+
+SECRET_KEY="$(python3 -c "import secrets; print(secrets.token_urlsafe(50))" 2>/dev/null || head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9_-' | head -c 50)"
+ENCRYPTION_KEY="$(python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" 2>/dev/null || head -c 44 /dev/urandom | base64)"
+
+# ---------------- 0. Проверка прав ----------------
+if [[ "$(id -u)" -ne 0 ]]; then
+  echo "Запустите от root: sudo -i && bash $0"; exit 1
+fi
+
+echo "== 1/10 Системные пакеты =="
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y python3 python3-venv python3-pip postgresql postgresql-contrib nginx supervisor git curl
+
+echo "== 2/10 Пользователь ОС и каталоги =="
+if ! id "$PROJECT_USER" >/dev/null 2>&1; then
+  useradd --system --create-home --home-dir "/home/${PROJECT_USER}" --shell /usr/sbin/nologin "$PROJECT_USER"
+fi
+mkdir -p "$PROJECT_DIR" "$LOG_DIR" "$APP_DIR"
+chown -R "$PROJECT_USER:$PROJECT_GROUP" "$PROJECT_DIR" "$LOG_DIR"
+chmod 755 "$PROJECT_DIR"
+
+echo "== 3/10 Код проекта (git clone/pull) =="
+if [[ -d "${APP_DIR}/.git" ]]; then
+  sudo -u "$PROJECT_USER" git -C "$APP_DIR" fetch origin "$REPO_BRANCH" 2>/dev/null || true
+  sudo -u "$PROJECT_USER" git -C "$APP_DIR" checkout -q "$REPO_BRANCH" 2>/dev/null || true
+  sudo -u "$PROJECT_USER" git -C "$APP_DIR" pull -q origin "$REPO_BRANCH" 2>/dev/null || true
+else
+  git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
+  chown -R "$PROJECT_USER:$PROJECT_GROUP" "$APP_DIR"
+fi
+
+echo "== 4/10 Виртуальное окружение и зависимости =="
+if [[ ! -d "$VENV_DIR" ]]; then
+  python3 -m venv "$VENV_DIR"
+fi
+"${VENV_DIR}/bin/pip" install --upgrade pip -q
+"${VENV_DIR}/bin/pip" install -r "${APP_DIR}/requirements.txt" -q
+
+echo "== 5/10 .env (production) =="
+{
+  echo "# Production-окружение, сгенерировано deploy_worksafe.sh $(date -u +%FT%TZ)"
+  echo "DJANGO_SECRET_KEY=${SECRET_KEY}"
+  echo "DJANGO_ENV=production"
+  echo "DEBUG=False"
+  echo "ALLOWED_HOSTS=${SERVER_NAME},127.0.0.1,localhost"
+  echo "DB_ENGINE=django.db.backends.postgresql"
+  echo "DB_NAME=${PG_DB}"
+  echo "DB_USER=${PG_USER}"
+  echo "DB_PASSWORD=${PG_PASSWORD:-$(gen_password)}"
+  echo "DB_HOST=${PG_HOST}"
+  echo "DB_PORT=${PG_PORT}"
+  echo "FIELD_ENCRYPTION_KEY=${ENCRYPTION_KEY}"
+  echo 'ORG_NAME_FULL="ООО «Тестовая организация»"'
+  echo 'ORG_INN="1234567890"'
+  echo 'ORG_KPP="123456789"'
+  echo 'ORG_OGRN="1234567890123"'
+  echo 'ORG_ADDRESS_LEGAL="г. Москва, ул. Примерная, д. 1"'
+  echo 'ORG_CONTACT_PHONE="+7 (000) 000-00-00"'
+} > "$ENV_FILE"
+chmod 640 "$ENV_FILE"
+chown "$PROJECT_USER:$PROJECT_GROUP" "$ENV_FILE"
+
+echo "== 6/10 PostgreSQL: БД и пользователь =="
+if ! systemctl is-active --quiet postgresql; then
+  systemctl enable --now postgresql
+fi
+su - postgres -c "psql -tc \"SELECT 1 FROM pg_roles WHERE rolname='${PG_USER}';\"" | grep -q 1 || \
+  su - postgres -c "psql -c \"CREATE USER ${PG_USER} WITH PASSWORD '${DB_PASSWORD}';\""
+su - postgres -c "psql -tc \"SELECT 1 FROM pg_database WHERE datname='${PG_DB}';\"" | grep -q 1 || \
+  su - postgres -c "psql -c \"CREATE DATABASE ${PG_DB} OWNER ${PG_USER};\""
+su - postgres -c "psql -c \"GRANT ALL PRIVILEGES ON DATABASE ${PG_DB} TO ${PG_USER};\""
+
+echo "== 7/10 Миграции и статика =="
+export DJANGO_SETTINGS_MODULE="config.settings"
+cd "$APP_DIR"
+# .env подхватывается python-dotenv из manage.py? — нет: settings читают os.getenv.
+# Экспортируем переменные в окружение shell для manage.py.
+set -a; source "$ENV_FILE"; set +a
+export DJANGO_ENV=production
+sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py migrate --noinput
+sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py collectstatic --noinput
+sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py check
+
+echo "== 8/10 Пользователи (админ + тестовый) =="
+# Идемпотентно: если пользователь уже есть — не трогаем пароль, но гарантируем группу тестового.
+ADMIN_EXISTS=$(sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell -c \
+  "from django.contrib.auth.models import User; print(User.objects.filter(username='${ADMIN_USERNAME}').exists())" 2>/dev/null || echo "False")
+if [[ "$ADMIN_EXISTS" != "True" ]]; then
+  sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell <<EOF
+from django.contrib.auth.models import User
+u = User.objects.create_superuser('${ADMIN_USERNAME}', '${ADMIN_EMAIL}', '${ADMIN_PASSWORD}')
+u.is_active = True
+u.save()
+print('admin created')
+EOF
+else
+  echo "Администратор ${ADMIN_USERNAME} уже существует — пароль не меняем."
+fi
+
+TEST_EXISTS=$(sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell -c \
+  "from django.contrib.auth.models import User; print(User.objects.filter(username='${TEST_USERNAME}').exists())" 2>/dev/null || echo "False")
+if [[ "$TEST_EXISTS" != "True" ]]; then
+  sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell <<EOF
+from django.contrib.auth.models import User, Group
+from accounts.models import UserProfile
+u = User.objects.create_user('${TEST_USERNAME}', '${TEST_EMAIL}', '${TEST_PASSWORD}')
+u.is_active = True
+u.save()
+g, _ = Group.objects.get_or_create(name='${TEST_GROUP}')
+u.groups.add(g)
+profile, _ = UserProfile.objects.get_or_create(user=u)
+profile.role = 'observer'
+profile.save(update_fields=['role'])
+print('testuser created')
+EOF
+else
+  echo "Тестовый пользователь ${TEST_USERNAME} уже существует — пароль не меняем."
+fi
+
+echo "== 9/10 systemd: gunicorn + nginx =="
+cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
+[Unit]
+Description=WorkSafeCenter (gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=${PROJECT_USER}
+Group=${PROJECT_GROUP}
+WorkingDirectory=${APP_DIR}
+EnvironmentFile=${ENV_FILE}
+Environment=DJANGO_ENV=production
+ExecStart=${VENV_DIR}/bin/gunicorn --workers 3 --bind unix:${PROJECT_DIR}/gunicorn.sock --chdir ${APP_DIR} config.wsgi:application
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now "$SERVICE_NAME"
+
+# nginx: только если ещё нет server block с этим именем
+if ! grep -rq "server_name ${SERVER_NAME}" /etc/nginx/sites-enabled/ 2>/dev/null; then
+  cat > "/etc/nginx/sites-available/${SERVICE_NAME}" <<EOF
+server {
+    listen 80;
+    server_name ${SERVER_NAME};
+
+    client_max_body_size 20M;
+
+    location /static/ {
+        alias ${APP_DIR}/staticfiles/;
+    }
+    location /media/ {
+        alias ${APP_DIR}/media/;
+    }
+    location / {
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_pass http://unix:${PROJECT_DIR}/gunicorn.sock;
+    }
+}
+EOF
+  ln -sf "/etc/nginx/sites-available/${SERVICE_NAME}" "/etc/nginx/sites-enabled/${SERVICE_NAME}"
+  rm -f /etc/nginx/sites-enabled/default
+  nginx -t && systemctl reload nginx
+fi
+
+echo "== 10/10 Файрвол (ufw, если активен) =="
+if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
+  ufw allow OpenSSH
+  ufw allow 'Nginx Full'
+  ufw reload
+fi
+
+echo
+echo "==================== Готово ===================="
+echo "Проект:      ${APP_DIR}"
+echo "Виртуальное: ${VENV_DIR}"
+echo "Лог:         ${LOG_DIR}/django_errors.log (см. production LOGGING)"
+echo "URL:         http://${SERVER_NAME}/accounts/login/"
+echo "Админ:       ${ADMIN_USERNAME} / <пароль из вывода выше (или --admin-password)>"
+echo "Тестовый:    ${TEST_USERNAME} / <пароль из вывода выше (или --test-password)> (роль: ${TEST_GROUP})"
+echo "Для HTTPS:   certbot --nginx -d ${SERVER_NAME} (после настройки DNS)"
+echo "Пароли сохранены в ${ENV_FILE} (DB_PASSWORD) и в этом выводе (пользователи)."
