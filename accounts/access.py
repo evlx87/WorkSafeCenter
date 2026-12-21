@@ -29,10 +29,28 @@ def _role_from_user(user):
 def role_required(*allowed_roles, login_url='/accounts/login/'):
     """Декоратор доступа: только указанные роли (или суперпользователь).
 
-    Неавторизованный — на логин с ``next``; авторизованный без роли —
-    403 ``PermissionDenied`` (никогда не молча пускаем).
+    Работает и на классах (применяется к as_view в urls или к самому классу:
+    в этом случае оборачиваем dispatch). Неавторизованный — на логин с
+    ``next``; авторизованный без роли — 403 ``PermissionDenied``.
     """
     def decorator(view):
+        if isinstance(view, type):
+            # Class-based view: оборачиваем dispatch
+            orig_dispatch = view.dispatch
+
+            def dispatched(self, request, *args, **kwargs):
+                if not request.user.is_authenticated:
+                    return redirect(f"{login_url}?next={request.path}")
+                if request.user.is_superuser:
+                    return orig_dispatch(self, request, *args, **kwargs)
+                role = _role_from_user(request.user)
+                if role in allowed_roles:
+                    return orig_dispatch(self, request, *args, **kwargs)
+                raise PermissionDenied('Недостаточно прав для этой страницы.')
+
+            view.dispatch = dispatched
+            return view
+
         @wraps(view)
         def _wrapped(request, *args, **kwargs):
             if not request.user.is_authenticated:
