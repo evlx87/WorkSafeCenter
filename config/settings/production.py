@@ -6,6 +6,19 @@ import os
 from .base import *
 
 DEBUG = False
+# DEBUG-вход для диагностики входа (в т.ч. CSRF 403). НЕ включать на публичном сервере:
+# при DEBUG=True Django отдаёт 403-страницу с техническим текстом и не отключает другие проверки.
+# Переключатель — env DEBUG_LOGIN (по умолчанию выключен): отдельно от DEBUG, чтобы не раскрывать
+# отладочные страницы наружу, но получить детали CSRF-отказа в [login_audit] и в 403-теле.
+# Запуск на пилоте (VMnet8, IP известен только сети) — допустим: DEBUG_LOGIN=true в .env + restart.
+DEBUG_LOGIN = os.getenv('DEBUG_LOGIN', 'False').lower() in ('true', '1', 't')
+if DEBUG_LOGIN and not DEBUG:
+    # CSRF-токен в 403-ответе виден только при DEBUG=True — нам нужен текст «Origin checking
+    # failed … is not in CSRF_TRUSTED_ORIGINS» / «CSRF token missing» на странице при повторном
+    # POST из браузера (то, чего не хватает между 403 и [login_audit]: audit пишет что пришло,
+    # DEBUG-тело — что именно не прошло). Включаем DEBUG целиком ровно на время пилота:
+    DEBUG = True
+    os.environ['DEBUG'] = 'True'
 # Настройка для корректной работы HTTPS за reverse proxy
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # Для Nginx добавьте в location блок:
@@ -46,29 +59,51 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 #     }
 # }
 
-# Логирование ошибок (опционально). Директория logs/ создаётся при деплое
-# (deploy_worksafe.sh: mkdir -p logs/), но на случай ручного запуска без неё
-# файловый handler подключается только если каталог существует — иначе
-# StreamHandler (консоль/systemd), чтобы не падать на django.setup() с FileNotFoundError.
-import logging
+# --- Логирование: django_errors.log + аудит входа deploy_login.log ----------------------
+# Каталог logs/ создаётся деплоем (deploy_worksafe.sh шаг 2: mkdir -p logs). Если его нет
+# (ручной запуск без деплоя) — оба handler'а уходят в StreamHandler (systemd), не падают.
+# Канал accounts.login пишет структурированные [login_audit]-строки на КАЖДУЮ попытку входа
+# (GET формы + POST: csrf_cookie/csrf_field/origin/referer/form_valid/auth_result) — без
+# пароля и токена, только диагностика CSRF/формы/2FA. Нужен на проде, чтобы отличить причины
+# 403 «Ошибка проверки CSRF»: cookie не сохранился (Secure-флаг/сеть) vs Origin не в
+# CSRF_TRUSTED_ORIGINS vs Referer не совпал vs пустой токен формы — по HTTP-ответу неразличимо.
+# level INFO всегда (не DEBUG), файл — в BASE_DIR/logs.
+import logging  # noqa: F401  (импорт явно для читаемости; используется в dictConfig ниже)
 
 _logs_dir = BASE_DIR / 'logs'
 if os.path.isdir(str(_logs_dir)):
     _file_handler = {'class': 'logging.FileHandler', 'filename': _logs_dir / 'django_errors.log', 'level': 'ERROR'}
+    _login_handler = {'class': 'logging.FileHandler', 'filename': _logs_dir / 'deploy_login.log', 'level': 'INFO'}
 else:
     _file_handler = {'class': 'logging.StreamHandler', 'level': 'ERROR'}
+    _login_handler = {'class': 'logging.StreamHandler', 'level': 'INFO'}
 
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'handlers': {
         'file': _file_handler,
+        'login_file': _login_handler,
     },
     'loggers': {
         'django': {
             'handlers': ['file'],
             'level': 'ERROR',
             'propagate': True,
+        },
+        # Структурированный аудит входа (accounts/views.py: _login_audit). INFO всегда.
+        'accounts.login': {
+            'handlers': ['login_file'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        # django.security.csrf пишет 403-ответы CSRF без деталей проверки — дублируем структурной
+        # записью [login_audit] в views (там виден Origin/cookie/token), а сам канал глушим на
+        # WARNING+, чтобы не заливал deploy_login.log дублями:
+        'django.security.csrf': {
+            'handlers': ['file'],
+            'level': 'WARNING',
+            'propagate': False,
         },
     },
 }
