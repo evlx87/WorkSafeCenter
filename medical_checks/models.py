@@ -20,6 +20,10 @@ class MedicalCheck(models.Model):
     class Meta:
         verbose_name = "Медосмотр"
         verbose_name_plural = "Медосмотры"
+        indexes = [
+            models.Index(fields=['employee', 'next_check_date']),
+            models.Index(fields=['check_date']),
+        ]
 
     @property
     def is_overdue(self):

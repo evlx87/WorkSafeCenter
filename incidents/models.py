@@ -24,3 +24,7 @@ class Incident(models.Model):
     class Meta:
         verbose_name = "Инцидент"
         verbose_name_plural = "Инциденты"
+        indexes = [
+            models.Index(fields=['incident_type', 'incident_date']),
+            models.Index(fields=['employee', 'incident_date']),
+        ]

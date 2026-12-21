@@ -93,6 +93,11 @@ class Document(models.Model):
     class Meta:
         verbose_name = "Документ"
         verbose_name_plural = "Документы"
+        indexes = [
+            models.Index(fields=['category', 'end_date']),
+            models.Index(fields=['end_date']),
+            models.Index(fields=['upload_date']),
+        ]
 
     def __str__(self):
         return self.title
