@@ -4,108 +4,108 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WorkSafeCenter — система управления охраной труда: инструктажи, медосмотры, СОУТ, риски и отчёты.">
   <title>{% block title %}WorkSafeCenter{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
-<link rel="stylesheet" href="{% static 'css/layout.css' %}">
-<link rel="stylesheet" href="{% static 'css/components.css' %}">
-<link rel="stylesheet" href="{% static 'css/pages.css' %}">
-<link rel="stylesheet" href="{% static 'css/reports.css' %}">
-  <link rel="icon" href="{% static 'favicon.ico' %}">
+  <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/reports.css' %}">
+  <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
 <header class="main-header">
   <div class="header-top">
-    <a href="{% url 'index' %}" class="logo">
-      WorkSafeCenter
-    </a>
+    <a href="{% url 'index' %}" class="logo" aria-label="WorkSafeCenter — на главную">WorkSafeCenter</a>
 
-    <div class="user-actions">
+    <div class="header-actions">
       {% if user.is_authenticated %}
-        <span class="user-info">{{ user.username }}</span>
-        <a href="{% url 'notifications:notification_list' %}" class="notification-link" title="Уведомления">🔔</a>
+        <span class="user-info" aria-label="Текущий пользователь">{{ user.username }}</span>
+        <a href="{% url 'notifications:notification_list' %}" class="icon-link" title="Уведомления">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22a2 2 0 0 0 1.995-1.85L14 20h-4a2 2 0 0 0 1.85 1.995L12 22Zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-1.7 1.7a1 1 0 0 0-.21 1.09c.14.28.43.42.73.42h16c.3 0 .59-.14.73-.42a1 1 0 0 0-.21-1.09L18 16Z" fill="currentColor"/></svg>
+          <span class="visually-hidden">Уведомления</span>
+        </a>
         <form action="{% url 'accounts:logout' %}" method="post" class="logout-form">
           {% csrf_token %}
-          <button type="submit" class="logout-btn">Выйти</button>
+          <button type="submit" class="button button-secondary button-small">Выйти</button>
         </form>
       {% else %}
-        <a href="{% url 'accounts:login' %}" class="login-link">Войти</a>
+        <a href="{% url 'accounts:login' %}" class="button button-primary button-small">Войти</a>
       {% endif %}
-      <button class="mobile-menu-toggle" aria-label="Меню">
-        <span></span><span></span><span></span>
+      <button class="mobile-menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="main-nav">
+        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
       </button>
     </div>
   </div>
   {% include 'includes/main_menu.html' %}
 </header>
-<main class="container">
+
+<main class="container" id="main-content">
   {% if messages %}
-    <div class="messages">
+    <div class="messages" role="status" aria-live="polite">
       {% for message in messages %}
-        <div class="alert {{ message.tags }}">{{ message }}</div>
+        <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>
       {% endfor %}
     </div>
   {% endif %}
 
-  {% block content %}
-  {% endblock %}
+  {% block content %}{% endblock %}
 </main>
 
 <footer class="main-footer">
-    <p>&copy; {% now "Y" %} WorkSafeCenter. Система управления охраной труда.</p>
+  <p>&copy; {% now "Y" %} WorkSafeCenter. Система управления охраной труда.</p>
 </footer>
+
 <script>
-// Бургер-меню для мобильных устройств
-document.addEventListener('DOMContentLoaded', function() {
-  const menuToggle = document.querySelector('.mobile-menu-toggle');
-  const navMenu = document.querySelector('.main-nav');
+// Мобильное меню: нативный переключатель без зависимостей.
+document.addEventListener('DOMContentLoaded', function () {
+  var toggle = document.querySelector('.mobile-menu-toggle');
+  var nav = document.querySelector('.main-nav');
+  if (!toggle || !nav) return;
 
-  if (menuToggle && navMenu) {
-    menuToggle.addEventListener('click', function() {
-      navMenu.classList.toggle('active');
-      this.classList.toggle('active');
-    });
-
-    // Закрытие меню при клике на ссылку
-    navMenu.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', () => {
-        navMenu.classList.remove('active');
-        menuToggle.classList.remove('active');
-      });
-    });
-
-    // Закрытие меню при клике вне его
-    document.addEventListener('click', function(event) {
-      if (!navMenu.contains(event.target) &&
-          !menuToggle.contains(event.target) &&
-          navMenu.classList.contains('active')) {
-        navMenu.classList.remove('active');
-        menuToggle.classList.remove('active');
-      }
-    });
+  function setExpanded(expanded) {
+    toggle.setAttribute('aria-expanded', String(expanded));
+    nav.setAttribute('aria-hidden', String(!expanded));
+    toggle.classList.toggle('active', expanded);
+    nav.classList.toggle('active', expanded);
   }
-});
-</script>
-<script>
-// Подсветка активной страницы в меню
-document.addEventListener('DOMContentLoaded', function() {
-  const currentPath = window.location.pathname;
-  const navLinks = document.querySelectorAll('.main-nav a');
 
-  navLinks.forEach(link => {
-    const linkPath = new URL(link.href).pathname;
+  toggle.addEventListener('click', function (event) {
+    event.stopPropagation();
+    var isOpen = nav.classList.contains('active');
+    setExpanded(!isOpen);
+  });
 
-    // Проверяем, совпадает ли путь (с учетом вложенности)
-    if (currentPath.startsWith(linkPath) && linkPath !== '/') {
-      link.classList.add('active');
-    }
+  nav.querySelectorAll('a').forEach(function (link) {
+    link.addEventListener('click', function () {
+      if (window.matchMedia('(max-width: 768px)').matches) setExpanded(false);
+    });
+  });
 
-    // Особый случай для главной страницы
-    if (currentPath === '/' && linkPath === '/') {
-      link.classList.add('active');
+  document.addEventListener('click', function (event) {
+    if (!nav.contains(event.target) && !toggle.contains(event.target) && nav.classList.contains('active')) {
+      setExpanded(false);
     }
   });
 });
 </script>
+
+<script>
+// Подсветка активного пункта меню: aria-current="page" (с учётом вложенности путей).
+document.addEventListener('DOMContentLoaded', function () {
+  var currentPath = window.location.pathname;
+  var navLinks = document.querySelectorAll('.main-nav a');
+
+  navLinks.forEach(function (link) {
+    var linkPath = new URL(link.href).pathname;
+    var isActive = (currentPath === linkPath) ||
+      (currentPath.startsWith(linkPath) && linkPath !== '/');
+    link.classList.toggle('active', isActive);
+    link.setAttribute('aria-current', isActive ? 'page' : 'false');
+  });
+});
+</script>
+{% block extra_js %}{% endblock %}
 </body>
 </html>
