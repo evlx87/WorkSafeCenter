@@ -14,6 +14,12 @@ def validate_file_extension(value):
         raise ValidationError('Загрузка исполняемых файлов запрещена.')
 
 
+def validate_file_size(value, max_bytes=10 * 1024 * 1024):
+    """Единый лимит размера: 10 МБ по умолчанию для всех FileField."""
+    if value and getattr(value, 'size', 0) > max_bytes:
+        raise ValidationError(f'Размер файла не должен превышать {max_bytes // 1024 // 1024} МБ')
+
+
 # Create your models here.
 class Category(models.Model):  # Сначала категория
     CATEGORY_CHOICES = (
@@ -68,7 +74,8 @@ class Document(models.Model):
         verbose_name="Файл",
         null=True,
         blank=True,
-        validators=[validate_pdf_or_image, validate_file_extension])
+        validators=[validate_pdf_or_image, validate_file_extension, validate_file_size],
+    )
     external_link = models.URLField(
         verbose_name="Ссылка на ресурс",
         null=True,

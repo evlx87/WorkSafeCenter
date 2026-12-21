@@ -1,10 +1,12 @@
 from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
 from organization.models import Position, Site
+from trainings.validators import validate_pdf_or_image
 
 
 # Create your models here.
@@ -81,7 +83,9 @@ class SOUTAssessment(models.Model):
         "Скан карты СОУТ",
         upload_to='sout/reports/',
         blank=True,
-        null=True)
+        null=True,
+        validators=[validate_pdf_or_image],
+    )
 
     def save(self, *args, **kwargs):
         # Автоматический расчет следующей даты (точно через 5 лет)
