@@ -124,7 +124,17 @@ echo "== 3/10 Код проекта (git clone/pull) =="
 if [[ -d "${APP_DIR}/.git" ]]; then
   sudo -u "$PROJECT_USER" git -C "$APP_DIR" fetch origin "$REPO_BRANCH" 2>/dev/null || true
   sudo -u "$PROJECT_USER" git -C "$APP_DIR" checkout -q "$REPO_BRANCH" 2>/dev/null || true
-  sudo -u "$PROJECT_USER" git -C "$APP_DIR" pull -q origin "$REPO_BRANCH" 2>/dev/null || true
+  # Сервер мог иметь локальные правки config/settings/production.py (HTTPS_READY-флаг руками),
+  # которые блокируют pull ('Your local changes would be overwritten by merge'). Правки production.py
+  # не теряются: HTTPS_ready управляется из .env (HTTPS_READY), production.py в git без серверных
+  # изменений после этого коммита; но чтобы pull не падал на ЛЮБОМ локальном мусоре в tracked-файлах
+  # (не только production.py) — делаем stash перед pull и НЕ дропаем его (stash остаётся в .git/logs
+  # как запись; при желании сервер восстановит). Это идемпотентно и не теряет данные.
+  sudo -u "$PROJECT_USER" git -C "$APP_DIR" stash push -q -m "deploy-stash $(date -u +%FT%TZ)" -- 2>/dev/null || true
+  sudo -u "$PROJECT_USER" git -C "$APP_DIR" pull -q origin "$REPO_BRANCH" 2>/dev/null || {
+    echo "ПРЕДУПРЕЖДЕНИЕ: git pull не удался (возможно, конфликт вне tracked-файлов или detached HEAD) — оставляем текущий код; шаги 4-10 продолжат на нём."
+  }
+  # Если после pull наш .env (шаг 5) ещё не создан — будет создан; stash не трогает .env (в .gitignore).
 else
   git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
   chown -R "$PROJECT_USER:$PROJECT_GROUP" "$APP_DIR"
