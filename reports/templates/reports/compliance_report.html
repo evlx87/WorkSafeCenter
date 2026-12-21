@@ -1,140 +1,143 @@
 {% extends 'base.html' %}
-{% block title %}Отчет по соответствию: {{ employee.last_name }} {{ employee.first_name }}{% endblock %}
+{% block title %}WorkSafeCenter — Отчёт по соответствию: {{ employee.last_name }} {{ employee.first_name }}{% endblock %}
+
 {% block content %}
-<section>
-    <div class="section-header">
-        <h2>Отчет по соответствию требованиям</h2>
-        <div class="report-actions-bar report-actions-bar--end">
-            <a href="{% url 'employees:employee_detail' employee.pk %}" class="button button-secondary">Карточка сотрудника</a>
-            <a href="{% url 'reports:compliance_dashboard' %}" class="button button-secondary">Панель соответствия</a>
-        </div>
+<section class="page">
+  <header class="page-header">
+    <h2>Отчет по соответствию требованиям</h2>
+    <div class="page-actions page-actions--end">
+      <a href="{% url 'employees:employee_detail' employee.pk %}" class="button button-secondary button-small">Карточка сотрудника</a>
+      <a href="{% url 'reports:compliance_dashboard' %}" class="button button-secondary button-small">Панель соответствия</a>
     </div>
+  </header>
 
-    <div class="profile-card">
-        <h3 class="profile-title">
-            {{ employee.last_name }} {{ employee.first_name }}{% if employee.middle_name %} {{ employee.middle_name }}{% endif %}
-        </h3>
-        <p class="profile-details"><strong>Должность:</strong> {{ employee.position|default:"-" }}</p>
-        <p class="profile-details"><strong>Отдел:</strong> {{ employee.department|default:"-" }}</p>
-    </div>
+  <article class="profile-card">
+    <h3 class="profile-title">{{ employee.last_name }} {{ employee.first_name }}{% if employee.middle_name %} {{ employee.middle_name }}{% endif %}</h3>
+    <p class="profile-details"><strong>Должность:</strong> {{ employee.position|default:"—" }}</p>
+    <p class="profile-details"><strong>Отдел:</strong> {{ employee.department|default:"—" }}</p>
+  </article>
 
-    <div class="report-actions-bar">
-        <a href="{% url 'reports:compliance_employee_export' employee.pk 'xlsx' %}" class="button-small">Экспорт в Excel</a>
-        <a href="{% url 'reports:compliance_employee_export' employee.pk 'pdf' %}" class="button-small">Экспорт в PDF</a>
-    </div>
+  <div class="report-actions-bar">
+    <a href="{% url 'reports:compliance_employee_export' employee.pk 'xlsx' %}" class="button button-secondary button-small">Экспорт в Excel</a>
+    <a href="{% url 'reports:compliance_employee_export' employee.pk 'pdf' %}" class="button button-secondary button-small">Экспорт в PDF</a>
+  </div>
 
-    {% if issues_total %}
-    <div class="compliance-alert compliance-alert--danger">
-        <h4>Требуются действия</h4>
-        <p>Обнаружено проблем: <strong>{{ issues_total }}</strong></p>
-    </div>
-    {% else %}
-    <div class="compliance-alert compliance-alert--success">
-        <h4>Все в порядке</h4>
-        <p>Сотрудник соответствует всем требованиям по обучению и инструктажам.</p>
-    </div>
-    {% endif %}
+  {% if issues_total %}
+  <div class="compliance-alert compliance-alert--danger" role="alert">
+    <h4>Требуются действия</h4>
+    <p>Обнаружено проблем: <strong>{{ issues_total }}</strong></p>
+  </div>
+  {% else %}
+  <div class="compliance-alert compliance-alert--success" role="status">
+    <h4>Всё в порядке</h4>
+    <p>Сотрудник соответствует всем требованиям по обучению и инструктажам.</p>
+  </div>
+  {% endif %}
 
-    {% if compliance.expired_programs %}
-    <h3 class="compliance-section-title compliance-section-title--danger">Просроченные программы</h3>
-    <div class="report-table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Программа</th>
-                    <th>Срок</th>
-                    <th>Причина</th>
-                    <th>Действие</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in compliance.expired_programs %}
-                <tr>
-                    <td class="cell-strong">{{ item.program.name }}</td>
-                    <td class="cell-nowrap">{{ item.expired_date|date:"d.m.Y"|default:"-" }}</td>
-                    <td>{{ item.reason }}</td>
-                    <td><a href="{% url 'trainings:training_create' employee.pk %}?program={{ item.program.id }}" class="button-small">Обновить</a></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% endif %}
+  {% if compliance.expired_programs %}
+  <h3 class="compliance-section-title compliance-section-title--danger">Просроченные программы</h3>
+  <div class="report-table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Просроченные программы обучения сотрудника</caption>
+      <thead>
+        <tr>
+          <th scope="col">Программа</th>
+          <th scope="col">Срок</th>
+          <th scope="col">Причина</th>
+          <th scope="col">Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in compliance.expired_programs %}
+        <tr>
+          <td class="cell-strong">{{ item.program.name }}</td>
+          <td class="cell-nowrap">{{ item.expired_date|date:"d.m.Y"|default:"—" }}</td>
+          <td>{{ item.reason }}</td>
+          <td><a href="{% url 'trainings:training_create' employee.pk %}?program={{ item.program.id }}" class="button button-secondary button-small">Обновить</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 
-    {% if compliance.missing_programs %}
-    <h3 class="compliance-section-title compliance-section-title--danger">Отсутствующие программы</h3>
-    <div class="report-table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Программа</th>
-                    <th>Срок</th>
-                    <th>Причина</th>
-                    <th>Действие</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in compliance.missing_programs %}
-                <tr>
-                    <td class="cell-strong">{{ item.program.name }}</td>
-                    <td class="cell-nowrap">{{ item.deadline|date:"d.m.Y"|default:"-" }}</td>
-                    <td>{{ item.reason }}</td>
-                    <td><a href="{% url 'trainings:training_create' employee.pk %}?program={{ item.program.id }}" class="button-small">Добавить</a></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% endif %}
+  {% if compliance.missing_programs %}
+  <h3 class="compliance-section-title compliance-section-title--danger">Отсутствующие программы</h3>
+  <div class="report-table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Отсутствующие обязательные программы сотрудника</caption>
+      <thead>
+        <tr>
+          <th scope="col">Программа</th>
+          <th scope="col">Срок</th>
+          <th scope="col">Причина</th>
+          <th scope="col">Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in compliance.missing_programs %}
+        <tr>
+          <td class="cell-strong">{{ item.program.name }}</td>
+          <td class="cell-nowrap">{{ item.deadline|date:"d.m.Y"|default:"—" }}</td>
+          <td>{{ item.reason }}</td>
+          <td><a href="{% url 'trainings:training_create' employee.pk %}?program={{ item.program.id }}" class="button button-secondary button-small">Добавить</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 
-    {% if compliance.expired_instructions %}
-    <h3 class="compliance-section-title compliance-section-title--danger">Просроченные инструктажи</h3>
-    <div class="report-table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Инструктаж</th>
-                    <th>Срок</th>
-                    <th>Причина</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in compliance.expired_instructions %}
-                <tr>
-                    <td class="cell-strong">{{ item.type.name }}</td>
-                    <td class="cell-nowrap">{{ item.expired_date|date:"d.m.Y"|default:"-" }}</td>
-                    <td>{{ item.reason }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% endif %}
+  {% if compliance.expired_instructions %}
+  <h3 class="compliance-section-title compliance-section-title--danger">Просроченные инструктажи</h3>
+  <div class="report-table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Просроченные инструктажи сотрудника</caption>
+      <thead>
+        <tr>
+          <th scope="col">Инструктаж</th>
+          <th scope="col">Срок</th>
+          <th scope="col">Причина</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in compliance.expired_instructions %}
+        <tr>
+          <td class="cell-strong">{{ item.type.name }}</td>
+          <td class="cell-nowrap">{{ item.expired_date|date:"d.m.Y"|default:"—" }}</td>
+          <td>{{ item.reason }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 
-    {% if compliance.missing_instructions %}
-    <h3 class="compliance-section-title compliance-section-title--warning">Отсутствующие инструктажи</h3>
-    <div class="report-table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Инструктаж</th>
-                    <th>Срок</th>
-                    <th>Причина</th>
-                    <th>Действие</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in compliance.missing_instructions %}
-                <tr>
-                    <td class="cell-strong">{{ item.type.name }}</td>
-                    <td class="cell-nowrap">{{ item.deadline|date:"d.m.Y"|default:"-" }}</td>
-                    <td>{{ item.reason }}</td>
-                    <td><a href="{% url 'trainings:safety_training_create' employee.pk %}" class="button-small">Пройти</a></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% endif %}
+  {% if compliance.missing_instructions %}
+  <h3 class="compliance-section-title compliance-section-title--warning">Отсутствующие инструктажи</h3>
+  <div class="report-table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Отсутствующие обязательные инструктажи сотрудника</caption>
+      <thead>
+        <tr>
+          <th scope="col">Инструктаж</th>
+          <th scope="col">Срок</th>
+          <th scope="col">Причина</th>
+          <th scope="col">Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in compliance.missing_instructions %}
+        <tr>
+          <td class="cell-strong">{{ item.type.name }}</td>
+          <td class="cell-nowrap">{{ item.deadline|date:"d.m.Y"|default:"—" }}</td>
+          <td>{{ item.reason }}</td>
+          <td><a href="{% url 'trainings:safety_training_create' employee.pk %}" class="button button-secondary button-small">Пройти</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

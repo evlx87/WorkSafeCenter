@@ -1,99 +1,99 @@
 {% extends 'base.html' %}
-{% block title %}WorkSafeCenter - Профессиональные риски{% endblock %}
+{% block title %}WorkSafeCenter — Профессиональные риски{% endblock %}
+
 {% block content %}
-<section>
-    <div class="section-header">
-        <h2>Профессиональные риски</h2>
-        <a href="{% url 'reports:reports_index' %}" class="button button-secondary">Назад к отчетам</a>
-    </div>
-    <p class="report-lead">
-        Оценки профессиональных рисков по рабочим местам: источник опасности, опасное событие, уровень риска и меры управления.
-    </p>
+<section class="page">
+  <header class="page-header">
+    <h2>Профессиональные риски</h2>
+    <a href="{% url 'reports:reports_index' %}" class="button button-secondary button-small">Назад к отчётам</a>
+  </header>
 
-    <div class="report-actions-bar">
-        <a href="{% url 'reports:risks_export' 'xlsx' %}" class="button-small">Экспорт в Excel</a>
-        <a href="{% url 'reports:risks_export' 'pdf' %}" class="button-small">Экспорт в PDF</a>
-    </div>
+  <p class="report-lead">Оценки профессиональных рисков по рабочим местам: источник опасности, опасное событие, уровень риска и меры управления.</p>
 
-    <div class="summary-grid">
-        <div class="summary-card summary-primary">
-            <h4>Всего оценок рисков</h4>
-            <p class="value">{{ stats.total }}</p>
-            <p class="summary-note">Все оценки в реестре</p>
-        </div>
-        <div class="summary-card summary-info">
-            <h4>Рабочих мест с оценками</h4>
-            <p class="value">{{ stats.workplaces }}</p>
-            <p class="summary-note">Уникальных рабочих мест</p>
-        </div>
-        <div class="summary-card summary-success">
-            <h4>Низкий</h4>
-            <p class="value">{{ stats.low }}</p>
-            <p class="summary-note">Оценок с низким уровнем</p>
-        </div>
-        <div class="summary-card summary-warning">
-            <h4>Средний</h4>
-            <p class="value">{{ stats.medium }}</p>
-            <p class="summary-note">Оценок со средним уровнем</p>
-        </div>
-        <div class="summary-card summary-danger">
-            <h4>Высокий</h4>
-            <p class="value">{{ stats.high }}</p>
-            <p class="summary-note">Оценок с высоким уровнем</p>
-        </div>
-        <div class="summary-card summary-danger">
-            <h4>Критический</h4>
-            <p class="value">{{ stats.critical }}</p>
-            <p class="summary-note">Требуют немедленных мер</p>
-        </div>
-    </div>
+  <div class="report-actions-bar">
+    <a href="{% url 'reports:risks_export' 'xlsx' %}" class="button button-secondary button-small">Экспорт в Excel</a>
+    <a href="{% url 'reports:risks_export' 'pdf' %}" class="button button-secondary button-small">Экспорт в PDF</a>
+  </div>
 
-    {% if items %}
-    <div class="report-table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>№ рабочего места</th>
-                    <th>Должность</th>
-                    <th>Площадка</th>
-                    <th>Источник опасности</th>
-                    <th>Опасное событие</th>
-                    <th>Уровень риска</th>
-                    <th>Меры управления</th>
-                    <th>Дата оценки</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in items %}
-                <tr>
-                    <td class="cell-strong cell-nowrap">{{ item.number }}</td>
-                    <td>{{ item.position|default:"-" }}</td>
-                    <td>{{ item.site|default:"-" }}</td>
-                    <td>{{ item.hazard_source|default:"-" }}</td>
-                    <td>{{ item.event_description|default:"-" }}</td>
-                    <td>
-                        {% if item.risk_level == 'critical' or item.risk_level == 'high' %}
-                        <span class="badge badge-danger">{{ item.risk_level_label }}</span>
-                        {% elif item.risk_level == 'medium' %}
-                        <span class="badge badge-warning">{{ item.risk_level_label }}</span>
-                        {% elif item.risk_level == 'low' %}
-                        <span class="badge badge-success">{{ item.risk_level_label }}</span>
-                        {% else %}
-                        <span class="badge badge-info">{{ item.risk_level_label }}</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ item.control_measures|default:"-" }}</td>
-                    <td class="cell-nowrap">{{ item.last_update|date:"d.m.Y"|default:"-" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% else %}
-    <div class="empty-state">
-        <strong>Оценок профессиональных рисков не найдено</strong>
-        Добавьте оценки рисков по рабочим местам, чтобы сформировать отчет.
-    </div>
-    {% endif %}
+  <div class="stats-grid stats-grid--five">
+    <article class="stat-card stat-card--primary">
+      <h4>Всего оценок рисков</h4>
+      <p class="stat-card__value">{{ stats.total }}</p>
+      <p class="stat-card__note">Все оценки в реестре</p>
+    </article>
+    <article class="stat-card stat-card--info">
+      <h4>Рабочих мест с оценками</h4>
+      <p class="stat-card__value">{{ stats.workplaces }}</p>
+      <p class="stat-card__note">Уникальных рабочих мест</p>
+    </article>
+    <article class="stat-card stat-card--success">
+      <h4>Низкий</h4>
+      <p class="stat-card__value">{{ stats.low }}</p>
+      <p class="stat-card__note">Оценок с низким уровнем</p>
+    </article>
+    <article class="stat-card stat-card--warning">
+      <h4>Средний</h4>
+      <p class="stat-card__value">{{ stats.medium }}</p>
+      <p class="stat-card__note">Оценок со средним уровнем</p>
+    </article>
+    <article class="stat-card stat-card--danger">
+      <h4>Высокий</h4>
+      <p class="stat-card__value">{{ stats.high }}</p>
+      <p class="stat-card__note">Оценок с высоким уровнем</p>
+    </article>
+    <article class="stat-card stat-card--danger">
+      <h4>Критический</h4>
+      <p class="stat-card__value">{{ stats.critical }}</p>
+      <p class="stat-card__note">Требуют немедленных мер</p>
+    </article>
+  </div>
+
+  {% if items %}
+  <div class="report-table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Оценки профессиональных рисков по рабочим местам</caption>
+      <thead>
+        <tr>
+          <th scope="col">№ рабочего места</th>
+          <th scope="col">Должность</th>
+          <th scope="col">Площадка</th>
+          <th scope="col">Источник опасности</th>
+          <th scope="col">Опасное событие</th>
+          <th scope="col">Уровень риска</th>
+          <th scope="col">Меры управления</th>
+          <th scope="col">Дата оценки</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td class="cell-strong cell-nowrap">{{ item.number }}</td>
+          <td>{{ item.position|default:"—" }}</td>
+          <td>{{ item.site|default:"—" }}</td>
+          <td>{{ item.hazard_source|default:"—" }}</td>
+          <td>{{ item.event_description|default:"—" }}</td>
+          <td>
+            {% if item.risk_level == 'critical' or item.risk_level == 'high' %}
+              <span class="badge badge-danger">{{ item.risk_level_label }}</span>
+            {% elif item.risk_level == 'medium' %}
+              <span class="badge badge-warning">{{ item.risk_level_label }}</span>
+            {% elif item.risk_level == 'low' %}
+              <span class="badge badge-success">{{ item.risk_level_label }}</span>
+            {% else %}
+              <span class="badge badge-info">{{ item.risk_level_label }}</span>
+            {% endif %}
+          </td>
+          <td>{{ item.control_measures|default:"—" }}</td>
+          <td class="cell-nowrap">{{ item.last_update|date:"d.m.Y"|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>Оценок профессиональных рисков не найдено.</strong> Добавьте оценки рисков по рабочим местам, чтобы сформировать отчёт.</p>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

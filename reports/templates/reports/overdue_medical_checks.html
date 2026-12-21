@@ -1,82 +1,82 @@
 {% extends 'base.html' %}
-{% block title %}WorkSafeCenter - Медицинские осмотры{% endblock %}
+{% block title %}WorkSafeCenter — Медицинские осмотры{% endblock %}
+
 {% block content %}
-<section>
-    <div class="section-header">
-        <h2>Медицинские осмотры</h2>
-        <a href="{% url 'reports:reports_index' %}" class="button button-secondary">Назад к отчетам</a>
-    </div>
-    <p class="report-lead">
-        Сотрудники с просроченным сроком следующего медосмотра и сотрудники, которым медосмотр нужно пройти в ближайшие 30 дней.
-    </p>
+<section class="page">
+  <header class="page-header">
+    <h2>Медицинские осмотры</h2>
+    <a href="{% url 'reports:reports_index' %}" class="button button-secondary button-small">Назад к отчётам</a>
+  </header>
 
-    <div class="report-actions-bar">
-        <a href="{% url 'reports:overdue_medical_checks_export' 'xlsx' %}" class="button-small">Экспорт в Excel</a>
-        <a href="{% url 'reports:overdue_medical_checks_export' 'pdf' %}" class="button-small">Экспорт в PDF</a>
-    </div>
+  <p class="report-lead">Сотрудники с просроченным сроком следующего медосмотра и сотрудники, которым медосмотр нужно пройти в ближайшие 30 дней.</p>
 
-    <div class="summary-grid summary-grid--three">
-        <div class="summary-card summary-danger">
-            <h4>Просрочено</h4>
-            <p class="value">{{ stats.expired_count }}</p>
-            <p class="summary-note">Срок следующего медосмотра истек</p>
-        </div>
-        <div class="summary-card summary-warning">
-            <h4>Истекает в ближайшие 30 дней</h4>
-            <p class="value">{{ stats.expiring_count }}</p>
-            <p class="summary-note">Нужно запланировать медосмотр</p>
-        </div>
-        <div class="summary-card summary-primary">
-            <h4>Всего записей</h4>
-            <p class="value">{{ stats.total }}</p>
-            <p class="summary-note">С учетом истекающих сроков</p>
-        </div>
-    </div>
+  <div class="report-actions-bar">
+    <a href="{% url 'reports:overdue_medical_checks_export' 'xlsx' %}" class="button button-secondary button-small">Экспорт в Excel</a>
+    <a href="{% url 'reports:overdue_medical_checks_export' 'pdf' %}" class="button button-secondary button-small">Экспорт в PDF</a>
+  </div>
 
-    {% if items %}
-    <div class="report-table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>ФИО</th>
-                    <th>Должность</th>
-                    <th>Отдел</th>
-                    <th>Дата осмотра</th>
-                    <th>Следующий осмотр</th>
-                    <th>Просрочка, дней</th>
-                    <th>Статус</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in items %}
-                <tr>
-                    <td class="cell-strong">
-                        <a href="{% url 'employees:employee_detail' item.employee.pk %}">{{ item.employee.last_name }} {{ item.employee.first_name }} {{ item.employee.middle_name }}</a>
-                    </td>
-                    <td>{{ item.employee.position|default:"-" }}</td>
-                    <td>{{ item.employee.department|default:"-" }}</td>
-                    <td class="cell-nowrap">{{ item.check_date|date:"d.m.Y" }}</td>
-                    <td class="cell-nowrap">{{ item.next_check_date|date:"d.m.Y" }}</td>
-                    <td class="cell-num">
-                        {% if item.is_overdue %}{{ item.days_overdue }}{% else %}до срока: {{ item.days_left }}{% endif %}
-                    </td>
-                    <td>
-                        {% if item.is_overdue %}
-                        <span class="badge badge-danger">{{ item.status_label }}</span>
-                        {% else %}
-                        <span class="badge badge-warning">{{ item.status_label }}</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% else %}
-    <div class="empty-state">
-        <strong>Сотрудников с просроченными медосмотрами нет</strong>
-        Все медосмотры пройдены в срок, в ближайшие 30 дней сроков следующего осмотра не истекает.
-    </div>
-    {% endif %}
+  <div class="stats-grid stats-grid--three">
+    <article class="stat-card stat-card--danger">
+      <h4>Просрочено</h4>
+      <p class="stat-card__value">{{ stats.expired_count }}</p>
+      <p class="stat-card__note">Срок следующего медосмотра истёк</p>
+    </article>
+    <article class="stat-card stat-card--warning">
+      <h4>Истекает в ближайшие 30 дней</h4>
+      <p class="stat-card__value">{{ stats.expiring_count }}</p>
+      <p class="stat-card__note">Нужно запланировать медосмотр</p>
+    </article>
+    <article class="stat-card stat-card--primary">
+      <h4>Всего записей</h4>
+      <p class="stat-card__value">{{ stats.total }}</p>
+      <p class="stat-card__note">С учётом истекающих сроков</p>
+    </article>
+  </div>
+
+  {% if items %}
+  <div class="report-table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Просроченные и истекающие медосмотры</caption>
+      <thead>
+        <tr>
+          <th scope="col">ФИО</th>
+          <th scope="col">Должность</th>
+          <th scope="col">Отдел</th>
+          <th scope="col">Дата осмотра</th>
+          <th scope="col">Следующий осмотр</th>
+          <th scope="col">Просрочка, дней</th>
+          <th scope="col">Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td class="cell-strong">
+            <a href="{% url 'employees:employee_detail' item.employee.pk %}">{{ item.employee.last_name }} {{ item.employee.first_name }} {{ item.employee.middle_name }}</a>
+          </td>
+          <td>{{ item.employee.position|default:"—" }}</td>
+          <td>{{ item.employee.department|default:"—" }}</td>
+          <td class="cell-nowrap">{{ item.check_date|date:"d.m.Y" }}</td>
+          <td class="cell-nowrap">{{ item.next_check_date|date:"d.m.Y" }}</td>
+          <td class="cell-num">
+            {% if item.is_overdue %}{{ item.days_overdue }}{% else %}до срока: {{ item.days_left }}{% endif %}
+          </td>
+          <td>
+            {% if item.is_overdue %}
+            <span class="badge badge-danger">{{ item.status_label }}</span>
+            {% else %}
+            <span class="badge badge-warning">{{ item.status_label }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>Сотрудников с просроченными медосмотрами нет.</strong> Все медосмотры пройдены в срок, в ближайшие 30 дней сроков следующего осмотра не истекает.</p>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}
