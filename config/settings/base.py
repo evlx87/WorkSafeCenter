@@ -94,6 +94,14 @@ TIME_ZONE = 'Europe/Moscow'
 USE_I18N = True
 USE_TZ = True
 
+# CSRF: доверенные Origin'ы для POST (Django 5.x проверяет Origin/Referer отдельным списком,
+# НЕ ALLOWED_HOSTS). Деплой-скрипт (шаг 5) пишет в .env CSRF_TRUSTED_ORIGINS с http://IP,
+# http://localhost, http://127.0.0.1 (браузер шлёт Origin по IP при входе по http://IP без
+# trusted-origin → 403 «Ошибка проверки CSRF» даже при верном csrftoken-cookie — вторая причина
+# после Secure-cookie, закрыта вместе с 200406c). Пустое значение — пустой список (Django default).
+_csrf_trusted = os.getenv('CSRF_TRUSTED_ORIGINS', '')
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_trusted.split(',') if o.strip()] if _csrf_trusted else []
+
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / "static"]
