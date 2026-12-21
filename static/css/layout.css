@@ -9,33 +9,48 @@
   box-shadow: 0 2px 5px rgba(0,0,0,0.1);
 }
 
-/* Верхняя строка: логотип + действия пользователя */
+/* Верхняя строка: логотип слева + действия (Войти/уведомления) справа — без наложения */
 .header-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 0 20px;
   height: 60px;
+  gap: 16px;
 }
 
-.logo {
+/* Логотип — не сжимается, не наезжает на кнопки */
+.header-top .logo {
+  flex: 0 0 auto;
   font-size: 1.5rem;
   font-weight: bold;
   color: white;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Правый блок: Войти / уведомления / юзер / бургер — кнопки никогда не переносятся в центр */
+.header-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;          /* прижать вправо независимо от ширины меню */
 }
 
 /* ========================================
-   ОДНОРЯДНОЕ МЕНЮ (вторая строка)
+   ОДНОРЯДНОЕ МЕНЮ (вторая строка) — разделы СЛЕВА (не по центру)
    ======================================== */
 
 .main-nav {
   background-color: rgba(0, 0, 0, 0.1);
   padding: 8px 20px;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;  /* было center — разделы начинались от центра и наезжали на кнопки */
+  max-width: 1400px;
+  margin: 0 auto;
 }
 
 .main-nav ul {
@@ -46,7 +61,7 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;  /* пункты — слева */
 }
 
 .main-nav a {
