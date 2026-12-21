@@ -259,13 +259,23 @@ except Exception as e:
 EOF
 fi
 
-# После установки gunicorn (шаг 4) и до конца — диагностируем ExecStart=203/EXEC (нет бинарника в venv):
-if [[ ! -x "${VENV_DIR}/bin/gunicorn" ]]; then
-  echo "ОШИБКА: ${VENV_DIR}/bin/gunicorn не найден — шаг 4 не поставил gunicorn; service не запустится (status 203/EXEC)."
-  "${VENV_DIR}/bin/pip" install gunicorn -q || true
-fi
+# После шага 4 (gunicorn теперь в RUNTIME_DEPS) и до enable --now: гарантируем бинарник и диагностируем.
+# 203/EXEC = бинарника нет в venv (шаг 4 не поставил по какой-то причине) — ставим тут и не включаем сервис молча.
 echo "== 9/10 systemd: gunicorn + nginx =="
-cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
+if [[ ! -x "${VENV_DIR}/bin/gunicorn" ]]; then
+  echo "ПРЕДУПРЕЖДЕНИЕ: ${VENV_DIR}/bin/gunicorn не найден — ставим gunicorn сейчас (шаг 4 мог не поставить из-за конфликта/офлайна)."
+  "${VENV_DIR}/bin/pip" install gunicorn -q || {
+    echo "ОШИБКА: pip install gunicorn не удался — service НЕ включаем (уйдёт в 203/EXEC loop). Проверьте сеть/pip и повторите bash deploy_worksafe.sh."
+    GUNICORN_OK=0
+  }
+fi
+if [[ -x "${VENV_DIR}/bin/gunicorn" ]]; then
+  GUNICORN_OK=1
+else
+  GUNICORN_OK=0
+fi
+if [[ "$GUNICORN_OK" == "1" ]]; then
+  cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]
 Description=WorkSafeCenter (gunicorn)
 After=network.target postgresql.service
@@ -283,16 +293,17 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl daemon-reload
-# Перед enable – проверяем, что бинарник реально есть (203/EXEC иначе молча уйдёт в auto-restart loop):
-if [[ -x "${VENV_DIR}/bin/gunicorn" ]]; then
+  systemctl daemon-reload
   systemctl enable --now "$SERVICE_NAME"
   sleep 2
-  if ! systemctl is-active --quiet "$SERVICE_NAME"; then
-    echo "ПРЕДУПРЕЖДЕНИЕ: ${SERVICE_NAME} не активен после enable --now — смотри journalctl -u ${SERVICE_NAME} -n 50 (частая причина: ALLOWED_HOSTS/DB/сокет). nginx отдаст 502 до исправления."
+  if systemctl is-active --quiet "$SERVICE_NAME"; then
+    echo "gunicorn запущен (socket: ${PROJECT_DIR}/gunicorn.sock)."
+  else
+    echo "ПРЕДУПРЕЖДЕНИЕ: ${SERVICE_NAME} не активен после enable --now. Диагностика: journalctl -u ${SERVICE_NAME} -n 50 --no-pager (частые причины: ALLOWED_HOSTS/БД/сокет/модуль config.wsgi). nginx будет отдавать 502 до исправления."
   fi
 else
-  echo "ОШИБКА: gunicorn бинарник отсутствует после pip install — service НЕ включаем. Исправьте шаг 4 (pip install gunicorn) и повторите bash deploy_worksafe.sh."
+  echo "== 9/10: пропускаем включение ${SERVICE_NAME} — gunicorn бинарник отсутствует. nginx останется (502 до следующего успешного прогона)."
+  systemctl daemon-reload || true
 fi
 
 # nginx: только если ещё нет server block с этим именем
