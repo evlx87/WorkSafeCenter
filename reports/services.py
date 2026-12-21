@@ -22,7 +22,7 @@ from django.db.models import Count
 from django.http import Http404
 from django.utils import timezone
 
-from assessments.models import RiskAssessment, Workplace
+from assessments.models import RiskAssessment, SOUTAssessment, Workplace
 from documents.models import Document
 from employees.models import Employee
 from incidents.models import Incident
@@ -89,11 +89,49 @@ def get_reports_overview(today: date | None = None) -> dict[str, Any]:
             employee__in=active_employees, next_check_date__lt=today
         ).count()
     )
+    # Данные для графиков дашборда: месяцы (обучение/инструктажи/медосмотры по году),
+    # распределение уровней рисков и статусов СОУТ — отдельными запросами, без N+1.
+    months = list(range(1, 13))
+    trainings_by_month = dict(
+        Training.objects.filter(
+            training_date__year=today.year
+        ).values('training_date__month').annotate(count=Count('id')).values_list('training_date__month', 'count')
+    )
+    instructions_by_month = dict(
+        Instruction.objects.filter(
+            training_date__year=today.year
+        ).values('training_date__month').annotate(count=Count('id')).values_list('training_date__month', 'count')
+    )
+    medical_by_month = dict(
+        MedicalCheck.objects.filter(
+            check_date__year=today.year
+        ).values('check_date__month').annotate(count=Count('id')).values_list('check_date__month', 'count')
+    )
+    risk_levels = dict(
+        RiskAssessment.objects.values('risk_level').annotate(count=Count('id')).values_list('risk_level', 'count')
+    )
+    sout_statuses = dict(
+        SOUTAssessment.objects.values('status').annotate(count=Count('id')).values_list('status', 'count') if False else {}
+    )
+    # Распределение статусов СОУТ: у рабочего места без оценки — not_conducted,
+    # у оценки — вычисляемый sout_status(next_assessment_date, today) в шаблоне;
+    # в сервисе отдаём только счётчики по признаку «оценка есть/нет».
+    sout_conducted = Workplace.objects.filter(sout__isnull=False).count()
+    sout_statuses = {
+        'not_conducted': Workplace.objects.filter(sout__isnull=True).count(),
+        'conducted': sout_conducted,
+    }
     return {
         'total_employees_count': active_employees.count(),
         'total_programs_count': TrainingProgram.objects.count(),
         'overdue_count': overdue_count,
         'incidents_this_year': Incident.objects.filter(incident_date__year=today.year).count(),
+        'chart_months': months,
+        'trainings_by_month': [trainings_by_month.get(m, 0) for m in months],
+        'instructions_by_month': [instructions_by_month.get(m, 0) for m in months],
+        'medical_by_month': [medical_by_month.get(m, 0) for m in months],
+        'risk_levels': risk_levels,
+        'sout_statuses': sout_statuses,
         'today': today,
     }
 
