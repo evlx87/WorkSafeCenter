@@ -1,8 +1,50 @@
 from datetime import timedelta
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, Permission, User
 from django.db import models
 from django.utils import timezone
+
+
+ROLE_SPECIALIST = 'safety_specialist'
+ROLE_ENGINEER = 'engineer'
+ROLE_OBSERVER = 'observer'
+ROLE_ADMIN = 'admin'
+
+ROLE_CHOICES = (
+    (ROLE_SPECIALIST, 'Специалист ОТ'),
+    (ROLE_ENGINEER, 'Инженер'),
+    (ROLE_OBSERVER, 'Наблюдатель'),
+    (ROLE_ADMIN, 'Администратор'),
+)
+
+ROLE_GROUPS = {
+    ROLE_SPECIALIST: 'Специалист ОТ',
+    ROLE_ENGINEER: 'Инженер',
+    ROLE_OBSERVER: 'Наблюдатель',
+    ROLE_ADMIN: 'Администратор',
+}
+
+
+def get_role_groups():
+    """Группы ролей, создаются при первом обращении (идемпотентно)."""
+    groups = {}
+    for code, name in ROLE_GROUPS.items():
+        group, _ = Group.objects.get_or_create(name=name)
+        groups[code] = group
+    return groups
+
+
+def assign_role(user, role):
+    """Назначает роль: добавляет в группу роли и снимает остальные ролевые группы."""
+    groups = get_role_groups()
+    for code, group in groups.items():
+        if code == role:
+            user.groups.add(group)
+        else:
+            user.groups.remove(group)
+    user.userprofile.role = role
+    user.userprofile.save(update_fields=['role'])
+    return user
 
 
 class UserProfile(models.Model):
@@ -10,6 +52,12 @@ class UserProfile(models.Model):
         User,
         on_delete=models.CASCADE,
         related_name='profile'
+    )
+    role = models.CharField(
+        "Роль",
+        max_length=20,
+        choices=ROLE_CHOICES,
+        default=ROLE_OBSERVER,
     )
     public_key = models.TextField(
         "Публичный ключ (PEM format)",
