@@ -52,6 +52,7 @@ SERVER_NAME="localhost"
 # ---------------- Пароли (по умолчанию генерируются) ----------------
 ADMIN_PASSWORD=""
 TEST_PASSWORD=""
+DB_PASSWORD=""
 ADMIN_USERNAME="admin"
 ADMIN_EMAIL="admin@worksafecenter.local"
 TEST_USERNAME="testuser"
@@ -72,12 +73,29 @@ while [[ $# -gt 0 ]]; do
 done
 
 gen_password() {
-  python3 -c "import secrets; print(secrets.token_urlsafe(16))" 2>/dev/null || \
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c "import secrets; print(secrets.token_urlsafe(16))" 2>/dev/null || \
+      head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9_-' | head -c 24
+  else
     head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9_-' | head -c 24
+  fi
 }
 
-: "${ADMIN_PASSWORD:=$(gen_password)}"
-: "${TEST_PASSWORD:=$(gen_password)}"
+if [[ -n "$ADMIN_PASSWORD" ]]; then
+  ADMIN_PASSWORD="$ADMIN_PASSWORD"
+else
+  ADMIN_PASSWORD="$(gen_password)"
+fi
+if [[ -n "$TEST_PASSWORD" ]]; then
+  TEST_PASSWORD="$TEST_PASSWORD"
+else
+  TEST_PASSWORD="$(gen_password)"
+fi
+if [[ -n "$DB_PASSWORD" ]]; then
+  DB_PASSWORD="$DB_PASSWORD"
+else
+  DB_PASSWORD="$(gen_password)"
+fi
 
 SECRET_KEY="$(python3 -c "import secrets; print(secrets.token_urlsafe(50))" 2>/dev/null || head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9_-' | head -c 50)"
 ENCRYPTION_KEY="$(python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" 2>/dev/null || head -c 44 /dev/urandom | base64)"
@@ -126,6 +144,9 @@ RUNTIME_DEPS="Django psycopg2-binary reportlab openpyxl pillow python-dotenv dja
 }
 
 echo "== 5/10 .env (production) =="
+# DB_PASSWORD обязателен для PostgreSQL (scram-sha-256); если не задан — генерируем ДО записи .env,
+# чтобы строка ниже не падала с 'unbound variable' при set -u.
+: "${DB_PASSWORD:=$(gen_password)}"
 {
   echo "# Production-окружение, сгенерировано deploy_worksafe.sh $(date -u +%FT%TZ)"
   echo "DJANGO_SECRET_KEY=${SECRET_KEY}"
@@ -135,7 +156,7 @@ echo "== 5/10 .env (production) =="
   echo "DB_ENGINE=django.db.backends.postgresql"
   echo "DB_NAME=${PG_DB}"
   echo "DB_USER=${PG_USER}"
-  echo "DB_PASSWORD=${PG_PASSWORD:-$(gen_password)}"
+  echo "DB_PASSWORD=${DB_PASSWORD}"
   echo "DB_HOST=${PG_HOST}"
   echo "DB_PORT=${PG_PORT}"
   echo "FIELD_ENCRYPTION_KEY=${ENCRYPTION_KEY}"
@@ -153,6 +174,9 @@ echo "== 6/10 PostgreSQL: БД и пользователь =="
 if ! systemctl is-active --quiet postgresql; then
   systemctl enable --now postgresql
 fi
+# DB_PASSWORD уже сгенерирован в шаге 0 (не пустой при set -u). Идемпотентно:
+# если пользователь уже есть (повторный запуск) — пароль не трогаем (не ALTER ROLE),
+# только гарантируем БД и права.
 su - postgres -c "psql -tc \"SELECT 1 FROM pg_roles WHERE rolname='${PG_USER}';\"" | grep -q 1 || \
   su - postgres -c "psql -c \"CREATE USER ${PG_USER} WITH PASSWORD '${DB_PASSWORD}';\""
 su - postgres -c "psql -tc \"SELECT 1 FROM pg_database WHERE datname='${PG_DB}';\"" | grep -q 1 || \
@@ -162,8 +186,8 @@ su - postgres -c "psql -c \"GRANT ALL PRIVILEGES ON DATABASE ${PG_DB} TO ${PG_US
 echo "== 7/10 Миграции и статика =="
 export DJANGO_SETTINGS_MODULE="config.settings"
 cd "$APP_DIR"
-# .env подхватывается python-dotenv из manage.py? — нет: settings читают os.getenv.
-# Экспортируем переменные в окружение shell для manage.py.
+# .env не подхватывается python-dotenv из manage.py автоматически (settings читают os.getenv):
+# экспортируем переменные в окружение shell для manage.py. DB_PASSWORD уже в .env и в окружении ниже.
 set -a; source "$ENV_FILE"; set +a
 export DJANGO_ENV=production
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py migrate --noinput
@@ -273,4 +297,4 @@ echo "URL:         http://${SERVER_NAME}/accounts/login/"
 echo "Админ:       ${ADMIN_USERNAME} / <пароль из вывода выше (или --admin-password)>"
 echo "Тестовый:    ${TEST_USERNAME} / <пароль из вывода выше (или --test-password)> (роль: ${TEST_GROUP})"
 echo "Для HTTPS:   certbot --nginx -d ${SERVER_NAME} (после настройки DNS)"
-echo "Пароли сохранены в ${ENV_FILE} (DB_PASSWORD) и в этом выводе (пользователи)."
+echo "Пароли: DB_PASSWORD в ${ENV_FILE}; пользователи — вывод выше (--*-password для своих)."
