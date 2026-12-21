@@ -53,6 +53,7 @@ SERVER_NAME="localhost"
 ADMIN_PASSWORD=""
 TEST_PASSWORD=""
 DB_PASSWORD=""
+TEMPLATE_URL="https://raw.githubusercontent.com/evlx87/WorkSafeCenter/main/employees/management/commands/export_employee_template.py"
 ADMIN_USERNAME="admin"
 ADMIN_EMAIL="admin@worksafecenter.local"
 TEST_USERNAME="testuser"
@@ -134,7 +135,16 @@ if [[ -d "${APP_DIR}/.git" ]]; then
   sudo -u "$PROJECT_USER" git -C "$APP_DIR" pull -q origin "$REPO_BRANCH" 2>/dev/null || {
     echo "ПРЕДУПРЕЖДЕНИЕ: git pull не удался (возможно, конфликт вне tracked-файлов или detached HEAD) — оставляем текущий код; шаги 4-10 продолжат на нём."
   }
-  # Если после pull наш .env (шаг 5) ещё не создан — будет создан; stash не трогает .env (в .gitignore).
+  # ВАЖНЫЙ ПОРЯДОК: curl файла-команды (export_employee_template.py) ПОСЛЕ pull, НЕ ДО —
+  # pull перезаписывает curl-версию старой из origin/main, если коммит ещё не в origin
+  # (push из этой Windows-сессии лежит на Git-креденшеле; сервер без коммита получит команду
+  # только через raw-URL main, который отдаёт последний origin — там коммита нет, пока push не
+  # прошёл). Поэтому «curl ДО pull» в прошлой инструкции был ошибкой: файл писался, pull стирал.
+  # Правильный порядок (сервер, когда push заработает): stash → pull → [curl ПОСЛЕ pull] → export.
+  # До тех пор команда на сервере остаётся старой (вывод «Создан корректный шаблон:» без
+  # «с тестовыми данными») → сгенерированный файл — пустая шапка → импорт даёт 0 сотрудников.
+  # Зонд: в выводе export_employee_template есть «с тестовыми данными» = команда новая (данные есть).
+  # Не лечим curl'ом здесь (raw-URL main в origin без коммита = старая команда) — только push'ем.
 else
   git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
   chown -R "$PROJECT_USER:$PROJECT_GROUP" "$APP_DIR"
