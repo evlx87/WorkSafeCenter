@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}WorkSafeCenter - Отчеты и аналитика{% endblock %}
 {% block content %}
 <section class="reports-plain-section">
@@ -146,6 +147,21 @@
         <a href="{% url 'reports:compliance_dashboard' %}" class="button button-secondary">Панель соответствия</a>
     </div>
 
+    <div class="reports-charts">
+        <div class="reports-chart">
+            <h4>Активность по месяцам ({{ today|date:"Y" }})</h4>
+            <canvas id="chart-monthly" width="400" height="220" aria-label="График активности по месяцам" role="img"></canvas>
+        </div>
+        <div class="reports-chart">
+            <h4>Уровни профессиональных рисков</h4>
+            <canvas id="chart-risks" width="400" height="220" aria-label="Распределение уровней рисков" role="img"></canvas>
+        </div>
+        <div class="reports-chart">
+            <h4>Статус СОУТ по рабочим местам</h4>
+            <canvas id="chart-sout" width="400" height="220" aria-label="Статус СОУТ" role="img"></canvas>
+        </div>
+    </div>
+
     <div class="summary-grid summary-grid--four">
         <div class="summary-card summary-primary">
             <h4>Всего сотрудников</h4>
@@ -172,4 +188,39 @@
         </div>
     </div>
 </section>
+
+{% block extra_css %}{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/chart.min.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function el(id) { return document.getElementById(id); }
+  function draw(canvasId, type, labels, datasets) {
+    var canvas = el(canvasId);
+    if (!canvas || !window.Chart) return;
+    new Chart(canvas, { type: type, data: { labels: labels, datasets: datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+  }
+
+  draw('chart-monthly', 'line',
+    {{ chart_months|default:"[]"|safe }},
+    [
+      { label: 'Обучение', data: {{ trainings_by_month|default:"[]"|safe }}, borderColor: '#1f6feb', backgroundColor: 'rgba(31,111,235,0.12)', tension: 0.25, fill: true },
+      { label: 'Инструктажи', data: {{ instructions_by_month|default:"[]"|safe }}, borderColor: '#27ae60', backgroundColor: 'rgba(39,174,96,0.10)', tension: 0.25, fill: true },
+      { label: 'Медосмотры', data: {{ medical_by_month|default:"[]"|safe }}, borderColor: '#e67e22', backgroundColor: 'rgba(230,126,34,0.10)', tension: 0.25, fill: true }
+    ]);
+
+  draw('chart-risks', 'bar',
+    ['Низкий', 'Средний', 'Высокий', 'Критический'],
+    [{ label: 'Оценок рисков', data: [
+        {{ risk_levels.low|default:0 }}, {{ risk_levels.medium|default:0 }},
+        {{ risk_levels.high|default:0 }}, {{ risk_levels.critical|default:0 }} ],
+      backgroundColor: ['#27ae60', '#f1c40f', '#e67e22', '#c0392b'] }]);
+
+  draw('chart-sout', 'pie',
+    ['Не проводилась', 'Оценка есть'],
+    [{ data: [ {{ sout_statuses.not_conducted|default:0 }}, {{ sout_statuses.conducted|default:0 }} ],
+      backgroundColor: ['#95a5a6', '#2980b9'] }]);
+});
+</script>
+{% endblock %}
 {% endblock %}
