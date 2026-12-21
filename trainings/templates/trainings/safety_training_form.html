@@ -1,47 +1,40 @@
 {% extends 'base.html' %}
-
-{% block title %}
-{% if form.instance.pk %}Редактирование инструктажа{% else %}Добавление инструктажа{% endif %}
-{% endblock %}
+{% block title %}{% if form.instance.pk %}WorkSafeCenter — Редактирование инструктажа{% else %}WorkSafeCenter — Добавление инструктажа{% endif %}{% endblock %}
 
 {% block content %}
-<section>
-  <h2>
-    {% if form.instance.pk %}
-    Редактирование инструктажа для сотрудника: {{ employee.first_name }} {{ employee.last_name }}
-    {% else %}
-    Добавление нового инструктажа для сотрудника: {{ employee.first_name }} {{ employee.last_name }}
-    {% endif %}
-  </h2>
-  <form method="post">
+<section class="page">
+  <header class="page-header">
+    <h2>{% if form.instance.pk %}Редактирование инструктажа: {{ employee.first_name }} {{ employee.last_name }}{% else %}Добавление инструктажа: {{ employee.first_name }} {{ employee.last_name }}{% endif %}</h2>
+    <a href="{% url 'employees:employee_detail' employee.pk %}" class="button button-secondary">Назад к карточке</a>
+  </header>
+
+  <form method="post" class="form-card" novalidate>
     {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+    {% endif %}
     {{ form.as_p }}
-    <button type="submit">Сохранить</button>
-    <a href="{% url 'employees:employee_detail' employee.pk %}">Отмена</a>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Сохранить</button>
+    </div>
   </form>
 </section>
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const trainingTypeSelect = document.getElementById('id_training_type');
-    // Django автоматически создает div-обертку для поля формы, но лучше найти родителя p
-    const localActFieldRow = document.getElementById('id_local_act_details').closest('p');
+// Показывать поле «Локальный акт» только для не-вводных инструктажей (INTRO скрывает).
+document.addEventListener('DOMContentLoaded', function () {
+  var trainingTypeSelect = document.getElementById('id_training_type');
+  var localActFieldRow = document.getElementById('id_local_act_details');
+  if (!trainingTypeSelect || !localActFieldRow) return;
+  var row = localActFieldRow.closest('p');
+  if (!row) return;
 
-    function toggleLocalActField() {
-      const selectedType = trainingTypeSelect.value;
-      // Поле не нужно только для вводного инструктажа ('INTRO')
-      if (selectedType === 'INTRO') {
-        localActFieldRow.style.display = 'none';
-      } else {
-        localActFieldRow.style.display = 'block';
-      }
-    }
+  function toggleLocalActField() {
+    row.style.display = (trainingTypeSelect.value === 'INTRO') ? 'none' : 'block';
+  }
 
-    // Вызываем функцию при загрузке страницы, чтобы установить правильное состояние
-    toggleLocalActField();
-
-    // Добавляем обработчик событий на изменение типа инструктажа
-    trainingTypeSelect.addEventListener('change', toggleLocalActField);
-  });
+  trainingTypeSelect.addEventListener('change', toggleLocalActField);
+  toggleLocalActField();
+});
 </script>
 {% endblock %}

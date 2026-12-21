@@ -1,15 +1,20 @@
 {% extends 'base.html' %}
-{% block title %}Подтверждение удаления{% endblock %}
+{% block title %}WorkSafeCenter — Подтверждение удаления{% endblock %}
+
 {% block content %}
-<section>
-  <h2>Удаление записи о медосмотре</h2>
-  <p>
-    Вы уверены, что хотите удалить запись о медосмотре от {{ object.check_date|date:"d.m.Y" }} для сотрудника "{{ object.employee }}"?
-  </p>
-  <form method="post">
-    {% csrf_token %}
-    <button type="submit">Да, удалить</button>
-    <a href="{% url 'medical_checks:medical_check_list' %}">Отмена</a>
-  </form>
+<section class="page">
+  <header class="page-header">
+    <h2>Удаление записи о медосмотре</h2>
+  </header>
+
+  <div class="confirm-card" role="alertdialog" aria-labelledby="delete-title" aria-describedby="delete-desc">
+    <h3 id="delete-title">Медосмотр от {{ object.check_date|date:"d.m.Y" }}</h3>
+    <p id="delete-desc">Вы уверены, что хотите удалить запись о медосмотре для сотрудника «{{ object.employee }}»? Это действие нельзя отменить.</p>
+    <form method="post" class="confirm-form">
+      {% csrf_token %}
+      <button type="submit" class="button button-danger">Да, удалить</button>
+      <a href="{% url 'medical_checks:medical_check_list' %}" class="button button-secondary">Отмена</a>
+    </form>
+  </div>
 </section>
 {% endblock %}
