@@ -1,37 +1,42 @@
 {% extends 'base.html' %}
-{% block title %}Справочник программ обучения{% endblock %}
+{% block title %}WorkSafeCenter — Справочник программ обучения{% endblock %}
 {% block content %}
-<section>
+<section class="page">
+  <header class="page-header">
     <h2>Справочник программ обучения</h2>
-    <a href="{% url 'trainings:program_create' %}" class="button">Добавить программу</a>
-    <br><br>
-    {% if page_obj.object_list %}
-    <table border="1" cellpadding="5" cellspacing="0" width="100%">
-        <thead>
-        <tr>
-            <th>Название программы</th>
-            <th>Кол-во часов</th>
-            <th>Периодичность (мес.)</th>
-            <th>Действия</th>
-        </tr>
-        </thead>
-        <tbody>
-        {% for program in page_obj.object_list %}
-        <tr>
-            <td>{{ program.name }}</td>
-            <td>{{ program.hours }}</td>
-            <td>{{ program.frequency_months }}</td>
-            <td>
-                <a href="{% url 'trainings:program_update' program.pk %}">Редактировать</a> |
-                <a href="{% url 'trainings:program_delete' program.pk %}">Удалить</a>
-            </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    {% include "includes/pagination.html" with page_obj=page_obj %}
-    {% else %}
+    <a href="{% url 'trainings:program_create' %}" class="button button-primary">Добавить программу</a>
+  </header>
+
+  {% if page_obj.object_list %}
+  <table class="data-table">
+    <caption class="visually-hidden">Справочник программ обучения</caption>
+    <thead>
+    <tr>
+      <th scope="col">Название программы</th>
+      <th scope="col">Кол-во часов</th>
+      <th scope="col">Периодичность (мес.)</th>
+      <th scope="col">Действия</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for program in page_obj.object_list %}
+    <tr>
+      <td class="link-strong">{{ program.name }}</td>
+      <td>{{ program.hours }}</td>
+      <td>{{ program.frequency_months }}</td>
+      <td>
+        <a href="{% url 'trainings:program_update' program.pk %}" class="button button-secondary button-small">Редактировать</a>
+        <a href="{% url 'trainings:program_delete' program.pk %}" class="button button-danger button-small">Удалить</a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% include "includes/pagination.html" with page_obj=page_obj %}
+  {% else %}
+  <div class="empty-state">
     <p>Программы обучения еще не добавлены.</p>
-    {% endif %}
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

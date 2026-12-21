@@ -1,87 +1,89 @@
 {% extends 'base.html' %}
-{% block title %}WorkSafeCenter - Реестр медосмотров{% endblock %}
+{% block title %}WorkSafeCenter — Журнал медосмотров{% endblock %}
 
 {% block content %}
-<section>
-    <div class="section-header">
-        <h2>🩺 Журнал периодических медосмотров</h2>
-        <a href="{% url 'medical_checks:medical_check_create' %}" class="button"> + Зарегистрировать медосмотр</a>
-    </div>
+<section class="page">
+  <header class="page-header">
+    <h2>Журнал периодических медосмотров</h2>
+    <a href="{% url 'medical_checks:medical_check_create' %}" class="button button-primary">Зарегистрировать медосмотр</a>
+  </header>
 
-    <form method="get" action="{% url 'medical_checks:medical_check_list' %}" class="filter-toolbar">
-        <input
-            type="text"
-            name="search_query"
-            placeholder="🔍 Поиск сотрудника..."
-            value="{{ search_query }}"
-        >
-        <select name="status">
-            <option value="">Все статусы</option>
-            <option value="overdue" {% if selected_status == "overdue" %}selected{% endif %}>Просроченные</option>
-            <option value="upcoming" {% if selected_status == "upcoming" %}selected{% endif %}>Скоро истекают</option>
-            <option value="valid" {% if selected_status == "valid" %}selected{% endif %}>Действующие</option>
-        </select>
+  <form method="get" action="{% url 'medical_checks:medical_check_list' %}" class="filter-toolbar">
+    <label class="filter-field">
+      <span class="visually-hidden">Поиск сотрудника</span>
+      <input type="search" name="search_query" placeholder="Поиск сотрудника..." value="{{ search_query }}" autocomplete="off">
+    </label>
 
-        <button type="submit">Применить</button>
-        <a href="{% url 'medical_checks:medical_check_list' %}" style="color: #666; margin-left: 10px; font-size: 0.9em;">Сбросить</a>
-    </form>
+    <label class="filter-field">
+      <span class="visually-hidden">Статус</span>
+      <select name="status">
+        <option value="">Все статусы</option>
+        <option value="overdue" {% if selected_status == "overdue" %}selected{% endif %}>Просроченные</option>
+        <option value="upcoming" {% if selected_status == "upcoming" %}selected{% endif %}>Скоро истекают</option>
+        <option value="valid" {% if selected_status == "valid" %}selected{% endif %}>Действующие</option>
+      </select>
+    </label>
 
-    {% if medical_checks %}
-    <table>
-        <thead>
-        <tr>
-            <th>Сотрудник / Должность</th>
-            <th>Дата прохождения</th>
-            <th>Срок действия до</th>
-            <th>Результат</th>
-            <th style="width: 100px;">Статус</th>
-            <th style="width: 80px;">Действия</th>
-        </tr>
-        </thead>
-        <tbody>
-        {% for check in medical_checks %}
-        <tr {% if check.is_overdue %}style="background-color: #fef5f5;"{% endif %}>
-            <td>
-                <a href="{% url 'employees:employee_detail' check.employee.pk %}" style="font-weight: bold; color: var(--primary-color);">
-                    {{ check.employee.last_name }} {{ check.employee.first_name }}
-                </a>
-                <div style="font-size: 0.85em; color: #666; margin-top: 3px;">
-                    {{ check.employee.position|default:"Нет должности" }}
-                </div>
-            </td>
-            <td>{{ check.check_date|date:"d.m.Y" }}</td>
-            <td>
-                {% if check.next_check_date %}
-                    <strong>{{ check.next_check_date|date:"d.m.Y" }}</strong>
-                {% else %}
-                    Бессрочно
-                {% endif %}
-            </td>
-            <td>
-                {% if check.is_fit %}
-                    <span style="color: var(--success-color); font-weight: 600;">Годен</span>
-                {% else %}
-                    <span style="color: var(--danger-color); font-weight: 600;">Не годен</span>
-                {% endif %}
-            </td>
-            <td>
-                {% if check.is_overdue %}
-                    <span class="badge badge-danger">Просрочен</span>
-                {% elif check.days_to_expire < 60 %}
-                    <span class="badge badge-warning">Менее 2 мес.</span>
-                {% else %}
-                    <span class="badge badge-success">Действует</span>
-                {% endif %}
-            </td>
-            <td>
-                <a href="{% url 'medical_checks:medical_check_update' check.pk %}" title="Редактировать">✏️</a>
-            </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p style="text-align: center; padding: 30px; color: #777;">Медосмотры не найдены.</p>
-    {% endif %}
+    <button type="submit" class="button button-primary button-small">Применить</button>
+    <a href="{% url 'medical_checks:medical_check_list' %}" class="button button-secondary button-small">Сбросить</a>
+  </form>
+
+  {% if page_obj.object_list %}
+  <table class="data-table">
+    <caption class="visually-hidden">Журнал периодических медосмотров</caption>
+    <thead>
+      <tr>
+        <th scope="col">Сотрудник / должность</th>
+        <th scope="col">Дата прохождения</th>
+        <th scope="col">Срок действия до</th>
+        <th scope="col">Результат</th>
+        <th scope="col">Статус</th>
+        <th scope="col">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for check in page_obj.object_list %}
+    <tr {% if check.is_overdue %}class="row--danger"{% endif %}>
+      <td>
+        <a href="{% url 'employees:employee_detail' check.employee.pk %}" class="link-strong">{{ check.employee.last_name }} {{ check.employee.first_name }}</a>
+        <div class="cell-note">{{ check.employee.position|default:"Нет должности" }}</div>
+      </td>
+      <td>{{ check.check_date|date:"d.m.Y" }}</td>
+      <td>
+        {% if check.next_check_date %}
+          <strong>{{ check.next_check_date|date:"d.m.Y" }}</strong>
+        {% else %}
+          <span class="cell-muted">Бессрочно</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if check.is_fit %}
+          <span class="text-success">Годен</span>
+        {% else %}
+          <span class="text-danger">Не годен</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if check.is_overdue %}
+          <span class="badge badge-danger">Просрочен</span>
+        {% elif check.days_to_expire < 60 %}
+          <span class="badge badge-warning">Менее 2 мес.</span>
+        {% else %}
+          <span class="badge badge-success">Действует</span>
+        {% endif %}
+      </td>
+      <td>
+        <a href="{% url 'medical_checks:medical_check_update' check.pk %}" class="button button-secondary button-small" title="Редактировать">Ред.</a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% include "includes/pagination.html" with page_obj=page_obj %}
+  {% else %}
+  <div class="empty-state">
+    <p>Медосмотры не найдены.</p>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

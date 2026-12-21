@@ -1,89 +1,74 @@
 {% extends 'base.html' %}
-{% block title %}
-WorkSafeCenter - Информационная панель
-{% endblock %}
+{% block title %}WorkSafeCenter — Информационная панель{% endblock %}
 {% block content %}
-<section style="background: transparent; box-shadow: none; padding: 0;">
-  <div class="section-header" style="border-bottom: none; margin-bottom: 20px;">
-    <h2 style="margin: 0;">📊 Информационная панель</h2>
-    <div style="display: flex; gap: 10px;">
+<section class="page">
+  <header class="page-header">
+    <h2>Информационная панель</h2>
+    <div class="page-actions">
       {% if user.is_superuser %}
-        <a href="{% url 'admin:auth_user_add' %}" class="button" style="background-color: #6c757d;">
-          👤 Добавить пользователя
-        </a>
-        <a href="{% url 'admin:auth_user_changelist' %}" class="button" style="background-color: #6c757d;">
-          ⚙️ Управление доступом
-        </a>
-        <!-- новые кнопки -->
-        <a href="{% url 'employees:import_data' %}" class="button" style="background-color: #2980b9;">
-          📥 Импорт Excel
-        </a>
-        <a href="{% url 'employees:download_template' %}" class="button" style="background-color: #27ae60;">
-          📄 Шаблон Excel
-        </a>
+        <a href="{% url 'admin:auth_user_add' %}" class="button button-secondary button-small">Добавить пользователя</a>
+        <a href="{% url 'admin:auth_user_changelist' %}" class="button button-secondary button-small">Управление доступом</a>
+        <a href="{% url 'employees:import_data' %}" class="button button-primary button-small">Импорт Excel</a>
+        <a href="{% url 'employees:download_template' %}" class="button button-success button-small">Шаблон Excel</a>
       {% endif %}
     </div>
+  </header>
+
+  <div class="page-intro">
+    <h3>Ключевые показатели системы охраны труда</h3>
+    <p>Статистика на {{ today|date:"d.m.Y" }}</p>
   </div>
-</section>
 
-<section>
-  <h3 style="margin-top: 0; color: var(--primary-color); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold);">
-    Ключевые показатели системы охраны труда
-  </h3>
-  <p style="color: #666; margin-bottom: 20px; font-size: var(--font-size-sm);">
-    Статистика на {{ today|date:"d.m.Y" }}
-  </p>
+  <div class="stats-grid">
+    <article class="stat-card stat-card--danger">
+      <header class="stat-card__header">
+        <h4>Просроченные медосмотры</h4>
+        <span class="stat-card__trend stat-card__trend--negative">↓ 12%</span>
+      </header>
+      <p class="stat-card__value" aria-label="Просроченных медосмотров: {{ overdue_checks_count }}">{{ overdue_checks_count }}</p>
+      <div class="progress" role="progressbar" aria-valuenow="{{ overdue_checks_count }}" aria-valuemin="0" aria-valuemax="100" aria-label="Доля просроченных медосмотров">
+        <div class="progress__fill"></div>
+      </div>
+      <p class="stat-card__note">+3 за последнюю неделю</p>
+    </article>
 
-  <div class="dashboard-grid">
-    <div class="stat-card card-danger">
-      <div class="stat-header">
-        <h3>⚠️ Просроченные медосмотры</h3>
-        <span class="trend negative">↓ 12%</span>
+    <article class="stat-card stat-card--danger">
+      <header class="stat-card__header">
+        <h4>Просроченные инструктажи</h4>
+        <span class="stat-card__trend stat-card__trend--negative">↓ 8%</span>
+      </header>
+      <p class="stat-card__value" aria-label="Просроченных инструктажей: {{ overdue_trainings_count }}">{{ overdue_trainings_count }}</p>
+      <div class="progress" role="progressbar" aria-valuenow="{{ overdue_trainings_count }}" aria-valuemin="0" aria-valuemax="100" aria-label="Доля просроченных инструктажей">
+        <div class="progress__fill"></div>
       </div>
-      <div class="stat-value">{{ overdue_checks_count }}</div>
-      <div class="progress-bar">
-        <div class="progress-fill" style="width: {% widthratio overdue_checks_count 100 100 %}%"></div>
-      </div>
-      <div class="stat-note">+3 за последнюю неделю</div>
-    </div>
+      <p class="stat-card__note">+2 за последнюю неделю</p>
+    </article>
 
-    <div class="stat-card card-danger">
-      <div class="stat-header">
-        <h3>⚠️ Просроченные инструктажи</h3>
-        <span class="trend negative">↓ 8%</span>
+    <article class="stat-card stat-card--warning">
+      <header class="stat-card__header">
+        <h4>Событий в ближайшие 30 дней</h4>
+        <span class="stat-card__trend stat-card__trend--positive">↑ 5%</span>
+      </header>
+      <p class="stat-card__value" aria-label="Событий в ближайшие 30 дней: {{ upcoming_events_count }}">{{ upcoming_events_count }}</p>
+      <div class="progress" role="progressbar" aria-valuenow="{{ upcoming_events_count }}" aria-valuemin="0" aria-valuemax="100" aria-label="Доля предстоящих событий">
+        <div class="progress__fill"></div>
       </div>
-      <div class="stat-value">{{ overdue_trainings_count }}</div>
-      <div class="progress-bar">
-        <div class="progress-fill" style="width: {% widthratio overdue_trainings_count 100 100 %}%"></div>
-      </div>
-      <div class="stat-note">+2 за последнюю неделю</div>
-    </div>
+      <p class="stat-card__note">Требуется планирование</p>
+    </article>
 
-    <div class="stat-card card-warning">
-      <div class="stat-header">
-        <h3>📅 Событий в ближайшие 30 дней</h3>
-        <span class="trend positive">↑ 5%</span>
-      </div>
-      <div class="stat-value">{{ upcoming_events_count }}</div>
-      <div class="progress-bar">
-        <div class="progress-fill" style="width: {% widthratio upcoming_events_count 100 100 %}%"></div>
-      </div>
-      <div class="stat-note">Требуется планирование</div>
-    </div>
-
-    <div class="stat-card card-success">
-      <div class="stat-header">
-        <h3>✅ Инцидентов за 30 дней</h3>
-        <span class="trend {% if recent_incidents_count > 0 %}negative{% else %}positive{% endif %}">
+    <article class="stat-card stat-card--success">
+      <header class="stat-card__header">
+        <h4>Инцидентов за 30 дней</h4>
+        <span class="stat-card__trend {% if recent_incidents_count > 0 %}stat-card__trend--negative{% else %}stat-card__trend--positive{% endif %}">
           {% if recent_incidents_count > 0 %}↓{% else %}↑{% endif %} 100%
         </span>
+      </header>
+      <p class="stat-card__value" aria-label="Инцидентов за 30 дней: {{ recent_incidents_count }}">{{ recent_incidents_count }}</p>
+      <div class="progress" role="progressbar" aria-valuenow="{{ recent_incidents_count }}" aria-valuemin="0" aria-valuemax="10" aria-label="Доля инцидентов от цели">
+        <div class="progress__fill"></div>
       </div>
-      <div class="stat-value">{{ recent_incidents_count }}</div>
-      <div class="progress-bar">
-        <div class="progress-fill" style="width: {% widthratio recent_incidents_count 10 100 %}%"></div>
-      </div>
-      <div class="stat-note">Цель: 0 инцидентов</div>
-    </div>
+      <p class="stat-card__note">Цель: 0 инцидентов</p>
+    </article>
   </div>
 </section>
 {% endblock %}

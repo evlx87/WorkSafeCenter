@@ -1,105 +1,105 @@
 {% extends 'base.html' %}
-{% block title %}Панель соответствия требованиям{% endblock %}
+{% block title %}WorkSafeCenter — Панель соответствия требованиям{% endblock %}
+
 {% block content %}
-<section>
-    <div class="section-header">
-        <h2>Панель соответствия требованиям</h2>
-        <a href="{% url 'reports:reports_index' %}" class="button button-secondary">Назад к отчетам</a>
-    </div>
-    <p class="report-lead">
-        Активные сотрудники и их соответствие обязательным программам обучения и инструктажам.
-    </p>
+<section class="page">
+  <header class="page-header">
+    <h2>Панель соответствия требованиям</h2>
+    <a href="{% url 'reports:reports_index' %}" class="button button-secondary button-small">Назад к отчётам</a>
+  </header>
 
-    <div class="report-actions-bar">
-        <a href="{% url 'reports:compliance_export' 'xlsx' %}" class="button-small">Экспорт в Excel</a>
-        <a href="{% url 'reports:compliance_export' 'pdf' %}" class="button-small">Экспорт в PDF</a>
-    </div>
+  <p class="report-lead">Активные сотрудники и их соответствие обязательным программам обучения и инструктажам.</p>
 
-    <div class="summary-grid summary-grid--four">
-        <div class="summary-card summary-primary">
-            <h4>Всего сотрудников</h4>
-            <p class="value">{{ total_employees }}</p>
-            <p class="summary-note">Активных в системе</p>
-        </div>
-        <div class="summary-card summary-success">
-            <h4>Соответствуют</h4>
-            <p class="value">{{ compliant_count }}</p>
-            <p class="summary-note">Замечаний нет</p>
-        </div>
-        <div class="summary-card summary-danger">
-            <h4>Нарушения</h4>
-            <p class="value">{{ violations_count }}</p>
-            <p class="summary-note">Есть просроченные или отсутствующие программы, просроченные инструктажи</p>
-        </div>
-        <div class="summary-card summary-warning">
-            <h4>Предупреждения</h4>
-            <p class="value">{{ warnings_count }}</p>
-            <p class="summary-note">Не проведены обязательные инструктажи</p>
-        </div>
-    </div>
+  <div class="report-actions-bar">
+    <a href="{% url 'reports:compliance_export' 'xlsx' %}" class="button button-secondary button-small">Экспорт в Excel</a>
+    <a href="{% url 'reports:compliance_export' 'pdf' %}" class="button button-secondary button-small">Экспорт в PDF</a>
+  </div>
 
-    <div class="compliance-progress">
-        <div class="compliance-progress__labels">
-            <span>Процент соответствия</span>
-            <span>{{ compliance_rate }}%</span>
-        </div>
-        <div class="progress-bar" role="progressbar" aria-label="Процент соответствия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ compliance_rate }}">
-            <div class="progress-fill {% if compliance_rate >= 80 %}progress-fill--high{% elif compliance_rate >= 50 %}progress-fill--medium{% else %}progress-fill--low{% endif %}" style="width: {{ compliance_rate }}%"></div>
-        </div>
+  <div class="stats-grid stats-grid--four">
+    <article class="stat-card stat-card--primary">
+      <h4>Всего сотрудников</h4>
+      <p class="stat-card__value">{{ total_employees }}</p>
+      <p class="stat-card__note">Активных в системе</p>
+    </article>
+    <article class="stat-card stat-card--success">
+      <h4>Соответствуют</h4>
+      <p class="stat-card__value">{{ compliant_count }}</p>
+      <p class="stat-card__note">Замечаний нет</p>
+    </article>
+    <article class="stat-card stat-card--danger">
+      <h4>Нарушения</h4>
+      <p class="stat-card__value">{{ violations_count }}</p>
+      <p class="stat-card__note">Есть просроченные/отсутствующие программы, просроченные инструктажи</p>
+    </article>
+    <article class="stat-card stat-card--warning">
+      <h4>Предупреждения</h4>
+      <p class="stat-card__value">{{ warnings_count }}</p>
+      <p class="stat-card__note">Не проведены обязательные инструктажи</p>
+    </article>
+  </div>
+
+  <div class="compliance-progress">
+    <div class="compliance-progress__labels">
+      <span>Процент соответствия</span>
+      <span>{{ compliance_rate }}%</span>
     </div>
+    <div class="progress" role="progressbar" aria-label="Процент соответствия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ compliance_rate }}">
+      <div class="progress__fill progress-fill--{% if compliance_rate >= 80 %}high{% elif compliance_rate >= 50 %}medium{% else %}low{% endif %}"></div>
+    </div>
+  </div>
 </section>
 
-<section>
-    <h3 class="reports-heading">Сотрудники, требующие внимания</h3>
-    {% if employees_with_issues %}
-    <div class="report-table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>ФИО</th>
-                    <th>Должность / отдел</th>
-                    <th>Просрочено программ</th>
-                    <th>Требуется программ</th>
-                    <th>Просрочено инструктажей</th>
-                    <th>Требуется инструктажей</th>
-                    <th>Статус</th>
-                    <th>Действие</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for employee in employees_with_issues %}
-                <tr>
-                    <td class="cell-strong">
-                        <a href="{% url 'employees:employee_detail' employee.id %}">{{ employee.full_name }}</a>
-                    </td>
-                    <td>
-                        {{ employee.position|default:"-" }}
-                        <span class="text-muted">{{ employee.department|default:"-" }}</span>
-                    </td>
-                    <td class="cell-num">{{ employee.expired_programs }}</td>
-                    <td class="cell-num">{{ employee.missing_programs }}</td>
-                    <td class="cell-num">{{ employee.expired_instructions }}</td>
-                    <td class="cell-num">{{ employee.missing_instructions }}</td>
-                    <td>
-                        {% if employee.status == 'violation' %}
-                        <span class="badge badge-danger">{{ employee.status_label }}</span>
-                        {% else %}
-                        <span class="badge badge-warning">{{ employee.status_label }}</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <a href="{% url 'reports:compliance_report' employee.id %}" class="button-small">Отчет</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% else %}
-    <div class="empty-state">
-        <strong>Все сотрудники соответствуют требованиям</strong>
-        Просроченных и отсутствующих обязательных программ и инструктажей не выявлено.
-    </div>
-    {% endif %}
+<section class="page">
+  <h3 class="reports-heading">Сотрудники, требующие внимания</h3>
+  {% if employees_with_issues %}
+  <div class="report-table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Сотрудники с нарушениями и предупреждениями по обучению и инструктажам</caption>
+      <thead>
+        <tr>
+          <th scope="col">ФИО</th>
+          <th scope="col">Должность / отдел</th>
+          <th scope="col">Просрочено программ</th>
+          <th scope="col">Требуется программ</th>
+          <th scope="col">Просрочено инструктажей</th>
+          <th scope="col">Требуется инструктажей</th>
+          <th scope="col">Статус</th>
+          <th scope="col">Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for employee in employees_with_issues %}
+        <tr>
+          <td class="cell-strong">
+            <a href="{% url 'employees:employee_detail' employee.id %}">{{ employee.full_name }}</a>
+          </td>
+          <td>
+            {{ employee.position|default:"—" }}
+            <span class="cell-note">{{ employee.department|default:"—" }}</span>
+          </td>
+          <td class="cell-num">{{ employee.expired_programs }}</td>
+          <td class="cell-num">{{ employee.missing_programs }}</td>
+          <td class="cell-num">{{ employee.expired_instructions }}</td>
+          <td class="cell-num">{{ employee.missing_instructions }}</td>
+          <td>
+            {% if employee.status == 'violation' %}
+              <span class="badge badge-danger">{{ employee.status_label }}</span>
+            {% else %}
+              <span class="badge badge-warning">{{ employee.status_label }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'reports:compliance_report' employee.id %}" class="button button-secondary button-small">Отчёт</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>Все сотрудники соответствуют требованиям.</strong> Просроченных и отсутствующих обязательных программ и инструктажей не выявлено.</p>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

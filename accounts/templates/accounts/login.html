@@ -3,59 +3,52 @@
 {% block title %}Авторизация | WorkSafeCenter{% endblock %}
 {% block content %}
 <div class="auth-wrapper">
-    <div class="auth-card">
-        <div class="auth-header">
-            <h2>🔐 Вход в систему</h2>
-            <p>Используйте логин, пароль и ваш персональный файл-ключ</p>
+  <div class="auth-card">
+    <header class="auth-header">
+      <h2 class="auth-title">Вход в систему</h2>
+      <p>Используйте логин, пароль и ваш персональный файл-ключ</p>
+    </header>
+
+    <form method="post" enctype="multipart/form-data" class="auth-form">
+      {% csrf_token %}
+      {% if next %}
+        <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          {{ form.non_field_errors }}
         </div>
+      {% endif %}
 
-        <form method="post" enctype="multipart/form-data" class="auth-form">
-            {% csrf_token %}
-            {% if next %}
-                <input type="hidden" name="next" value="{{ next }}">
-            {% endif %}
-            {% if form.non_field_errors %}
-                <div class="alert alert-danger">
-                    {{ form.non_field_errors }}
-                </div>
-            {% endif %}
+      <div class="form-group">
+        <label for="{{ form.username.id_for_label }}">Логин</label>
+        {{ form.username }}
+        {% if form.username.errors %}
+          <span class="error-text" role="alert">{{ form.username.errors }}</span>
+        {% endif %}
+      </div>
 
-            <div class="form-group">
-                <label for="{{ form.username.id_for_label }}">Логин</label>
-                {{ form.username }}
-                {% if form.username.errors %}
-                    <span class="error-text">{{ form.username.errors }}</span>
-                {% endif %}
-            </div>
+      <div class="form-group">
+        <label for="{{ form.password.id_for_label }}">Пароль</label>
+        {{ form.password }}
+        {% if form.password.errors %}
+          <span class="error-text" role="alert">{{ form.password.errors }}</span>
+        {% endif %}
+      </div>
 
-            <div class="form-group">
-                <label for="{{ form.password.id_for_label }}">Пароль</label>
-                {{ form.password }}
-                {% if form.password.errors %}
-                    <span class="error-text">{{ form.password.errors }}</span>
-                {% endif %}
-            </div>
+      <div class="form-group">
+        <label for="{{ form.auth_file.id_for_label }}">Файл-ключ (.key)</label>
+        <div class="file-input-wrapper">{{ form.auth_file }}</div>
+        <small class="help-text">Это ваш персональный файл для входа в систему. Не передавайте его другим лицам!</small>
+      </div>
 
-            <div class="form-group">
-                <label for="{{ form.auth_file.id_for_label }}">Файл-ключ (.key)</label>
-                <div class="file-input-wrapper">
-                    {{ form.auth_file }}
-                </div>
-                <small class="help-text">
-                    🔑 Это ваш персональный файл для входа в систему.
-                    Не передавайте его другим лицам!
-                </small>
-            </div>
+      <button type="submit" class="button button-primary button-block">Войти</button>
+    </form>
 
-            <button type="submit" class="btn btn-primary btn-block">Войти</button>
-        </form>
-
-        <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 4px;">
-            <h4 style="margin-top: 0; font-size: 0.9rem;">ℹ️ Как получить файл-ключ?</h4>
-            <p style="font-size: 0.85rem; margin: 0;">
-                Обратитесь к администратору системы для генерации вашего персонального файла-ключа.
-            </p>
-        </div>
+    <div class="help-box">
+      <h4>Как получить файл-ключ?</h4>
+      <p>Обратитесь к администратору системы для генерации вашего персонального файла-ключа.</p>
     </div>
+  </div>
 </div>
 {% endblock %}

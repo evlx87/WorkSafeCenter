@@ -1,134 +1,58 @@
 {% extends 'base.html' %}
-{% block title %}WorkSafeCenter - Инфо{% endblock %}
+{% block title %}WorkSafeCenter — Структура и реквизиты организации{% endblock %}
 
 {% block content %}
-<section style="background: transparent; box-shadow: none; padding: 0;">
-    <div class="section-header" style="border-bottom: none; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
-        <h2 style="margin: 0;">Структура и реквизиты организации</h2>
-        <div style="display: flex; gap: 10px;">
-            <a href="{% url 'organization:department_create' %}" class="button success">+ Добавить отдел</a>
-        </div>
+<section class="page">
+  <header class="page-header">
+    <h2>Структура и реквизиты организации</h2>
+    <div class="page-actions">
+      <a href="{% url 'organization:department_create' %}" class="button button-primary button-small">Добавить отдел</a>
     </div>
+  </header>
 
-    <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 25px; align-items: start;">
-
-        <div style="display: flex; direction: ltr; flex-direction: column; gap: 25px;">
-
-            <div class="profile-card" style="margin: 0; border-left: 5px solid var(--accent-color);">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
-                    <h3 class="profile-title" style="border: none; margin: 0;">
-                        {{ safety_info.name_full|default:"Название организации не указано" }}
-                    </h3>
-                    <a href="{% url 'organization:safety_info_edit' %}" class="button-small" style="text-decoration: none;">✏️</a>
-                </div>
-
-                {% if safety_info %}
-                <div class="info-grid">
-                    <div class="info-item">
-                        <label>Директор</label>
-                        <p>{{ safety_info.head_name|default:"-" }}</p>
-                    </div>
-                    <div class="info-item">
-                        <label>ИНН / КПП</label>
-                        <p>{{ safety_info.inn|default:"-" }} / {{ safety_info.kpp|default:"-" }}</p>
-                    </div>
-                    <div class="info-item">
-                        <label>ОГРН</label>
-                        <p>{{ safety_info.ogrn|default:"-" }}</p>
-                    </div>
-                    <div class="info-item">
-                        <label>Телефон / E-mail</label>
-                        <p>{{ safety_info.contact_phone|default:"-" }} / {{ safety_info.contact_email|default:"-" }}</p>
-                    </div>
-                    <div class="info-item form-full-width">
-                        <label>Юридический адрес</label>
-                        <p>{{ safety_info.address_legal|default:"-" }}</p>
-                    </div>
-                </div>
-                {% endif %}
-            </div>
-
-            <div class="profile-card" style="margin: 0;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h3 class="profile-title" style="border: none; margin: 0; font-size: 1.1em;">📍 Филиалы и площадки</h3>
-                    <a href="{% url 'organization:site_create' %}" style="text-decoration: none; font-size: 0.85em; color: var(--accent-color);">+ Добавить</a>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
-                    {% for site in sites %}
-                        <div style="border: 1px solid #f0f0f0; padding: 10px; border-radius: 6px; font-size: 0.9em; display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <strong style="color: var(--primary-color);">{{ site.name }}</strong><br>
-                                <small style="color: #666;">{{ site.address|truncatechars:50 }}</small>
-                            </div>
-                            <div style="display: flex; gap: 8px;">
-                                <a href="{% url 'organization:site_update' site.pk %}" title="Редактировать">✏️</a>
-                                <a href="{% url 'organization:site_delete' site.pk %}" title="Удалить">🗑️</a>
-                            </div>
-                        </div>
-                    {% empty %}
-                        <p style="color: #999; font-style: italic; font-size: 0.9em; text-align: center;">Площадки не добавлены</p>
-                    {% endfor %}
-                </div>
-            </div>
+  <div class="grid-2">
+    <div class="flex-column">
+      <article class="profile-card">
+        <div class="page-header page-header--compact">
+          <h3 class="profile-title">{{ safety_info.name_full|default:"Название организации не указано" }}</h3>
+          <a href="{% url 'organization:safety_info_edit' %}" class="button button-secondary button-small" title="Редактировать">Ред.</a>
         </div>
 
-        <div class="profile-card" style="margin: 0;">
-            <h3 class="profile-title" style="border-bottom: 2px solid #f0f0f0; margin-bottom: 15px; padding-bottom: 10px;">
-                📂 Подразделения
-            </h3>
+        {% if safety_info %}
+        <dl class="info-grid">
+          <div class="info-item"><dt>Директор</dt><dd>{{ safety_info.head_name|default:"—" }}</dd></div>
+          <div class="info-item"><dt>ИНН / КПП</dt><dd>{{ safety_info.inn|default:"—" }} / {{ safety_info.kpp|default:"—" }}</dd></div>
+          <div class="info-item"><dt>ОГРН</dt><dd>{{ safety_info.ogrn|default:"—" }}</dd></div>
+          <div class="info-item"><dt>Телефон / E-mail</dt><dd>{{ safety_info.contact_phone|default:"—" }} / {{ safety_info.contact_email|default:"—" }}</dd></div>
+        </dl>
+        {% else %}
+        <p class="cell-muted">Реквизиты организации не заполнены.</p>
+        {% endif %}
+      </article>
 
-            <div class="departments-accordion">
-                {% for department in departments %}
-                    <details style="margin-bottom: 8px; border: 1px solid #eee; border-radius: 6px; background: #fff;">
-                        <summary style="padding: 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 500; list-style: none;">
-                            <span style="display: flex; align-items: center; gap: 8px;">
-                                <span style="color: var(--accent-color);">▼</span>
-                                {{ department.name }}
-                                <span style="font-weight: normal; color: #888; font-size: 0.85em;">({{ department.position_set.count }})</span>
-                            </span>
-                            <a href="{% url 'organization:department_update' department.pk %}" style="text-decoration: none; font-size: 0.9em;">✏️</a>
-                        </summary>
-
-                        <div style="padding: 0 12px 12px 35px; border-top: 1px solid #fafafa;">
-                            <ul style="list-style: none; padding: 0; margin: 0;">
-                                {% for position in department.position_set.all %}
-                                    <li style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f9f9f9; font-size: 0.9em;">
-                                        <span>{{ position.name }}</span>
-                                        <div style="display: flex; gap: 8px; opacity: 0.5;">
-                                            <a href="{% url 'organization:position_update' position.pk %}" title="Редактировать">✏️</a>
-                                            <a href="{% url 'organization:position_delete' position.pk %}" title="Удалить">🗑️</a>
-                                        </div>
-                                    </li>
-                                {% endfor %}
-                                <li style="margin-top: 10px;">
-                                    <a href="{% url 'organization:position_create' %}?department={{ department.pk }}"
-                                       style="color: var(--accent-color); text-decoration: none; font-size: 0.85em; font-weight: 600;">
-                                        + Добавить должность
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </details>
-                {% empty %}
-                    <p style="text-align: center; color: #999; padding: 20px;">Отделы не созданы</p>
-                {% endfor %}
-            </div>
-        </div>
-
+      {% if departments %}
+      <article class="profile-card">
+        <h3 class="profile-title">Отделы</h3>
+        <table class="data-table">
+          <caption class="visually-hidden">Отделы организации</caption>
+          <thead><tr><th scope="col">Название</th><th scope="col">Руководитель</th><th scope="col">Действия</th></tr></thead>
+          <tbody>
+            {% for department in departments %}
+            <tr>
+              <td class="link-strong">{{ department.name }}</td>
+              <td>{{ department.head_name|default:"—" }}</td>
+              <td>
+                <a href="{% url 'organization:department_update' department.pk %}" class="button button-secondary button-small" title="Редактировать">Ред.</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </article>
+      {% else %}
+      <div class="empty-state"><p>Отделы не добавлены.</p></div>
+      {% endif %}
     </div>
+  </div>
 </section>
-
-<style>
-    /* Стили для аккордеона */
-    details summary::-webkit-details-marker { display: none; }
-    details[open] summary span span { transform: rotate(180deg); display: inline-block; }
-    summary:hover { background-color: #fcfcfc; }
-
-    /* Дополнительная плотность для info-grid */
-    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
-    .info-item label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin-bottom: 3px; display: block; }
-    .info-item p { margin: 0; font-weight: 500; color: #333; font-size: 0.95rem; }
-    .button.success { background-color: #28a745; color: white; border: none; }
-</style>
 {% endblock %}

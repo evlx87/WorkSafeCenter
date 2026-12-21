@@ -1,151 +1,148 @@
 {% extends 'base.html' %}
-{% block title %}WorkSafeCenter - План-график обучения{% endblock %}
+{% block title %}WorkSafeCenter — План-график обучения{% endblock %}
+
 {% block content %}
-<section>
-    <div class="section-header">
-        <h2>План-график обучения сотрудников</h2>
-        <a href="{% url 'reports:reports_index' %}" class="button button-secondary">Назад к отчетам</a>
+<section class="page">
+  <header class="page-header">
+    <h2>План-график обучения сотрудников</h2>
+    <a href="{% url 'reports:reports_index' %}" class="button button-secondary button-small">Назад к отчётам</a>
+  </header>
+
+  <p class="report-lead">Сотрудники, которых нужно направить на обучение в выбранном горизонте планирования. Срок действия считается по последнему обучению с учётом периодичности программы.</p>
+
+  <form method="get" class="filter-toolbar">
+    <div class="filter-fields">
+      <div class="filter-field">
+        <label for="plan-category">Категория обучения</label>
+        <select id="plan-category" name="category">
+          <option value="">Все категории</option>
+          {% for cat in categories %}
+            <option value="{{ cat.code }}" {% if cat.code == selected_category %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="plan-program">Программа</label>
+        <select id="plan-program" name="program">
+          <option value="">Все программы</option>
+          {% for program in programs %}
+            <option value="{{ program.id }}" {% if program.id == selected_program.id %}selected{% endif %}>{{ program.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="plan-horizon">Горизонт планирования</label>
+        <select id="plan-horizon" name="horizon">
+          <option value="3" {% if planning_horizon_months == 3 %}selected{% endif %}>3 месяца</option>
+          <option value="6" {% if planning_horizon_months == 6 %}selected{% endif %}>6 месяцев</option>
+          <option value="12" {% if planning_horizon_months == 12 %}selected{% endif %}>12 месяцев</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="submit" class="button button-primary button-small">Применить</button>
+      </div>
     </div>
-    <p class="report-lead">
-        Сотрудники, которых нужно направить на обучение в выбранном горизонте планирования.
-        Срок действия считается по последнему обучению с учетом периодичности программы.
-    </p>
+  </form>
 
-    <form method="get" class="filter-toolbar">
-        <div class="filter-fields">
-            <div class="filter-field">
-                <label for="plan-category">Категория обучения</label>
-                <select id="plan-category" name="category">
-                    <option value="">Все категории</option>
-                    {% for cat in categories %}
-                    <option value="{{ cat.code }}" {% if cat.code == selected_category %}selected{% endif %}>{{ cat.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
+  <div class="report-actions-bar">
+    <a href="{% url 'reports:training_plan_export' %}?{{ request.GET.urlencode }}&amp;format=xlsx" class="button button-secondary button-small">Экспорт в Excel</a>
+    <a href="{% url 'reports:training_plan_export' %}?{{ request.GET.urlencode }}&amp;format=pdf" class="button button-secondary button-small">Экспорт в PDF</a>
+  </div>
 
-            <div class="filter-field">
-                <label for="plan-program">Программа</label>
-                <select id="plan-program" name="program">
-                    <option value="">Все программы</option>
-                    {% for program in programs %}
-                    <option value="{{ program.id }}" {% if program.id == selected_program.id %}selected{% endif %}>{{ program.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
+  <div class="stats-grid stats-grid--three">
+    <article class="stat-card stat-card--danger">
+      <h4>Просрочено</h4>
+      <p class="stat-card__value">{{ overdue_count|default:"0" }}</p>
+      <p class="stat-card__note">Срок действия обучения уже истёк</p>
+    </article>
+    <article class="stat-card stat-card--warning">
+      <h4>Истекает в ближайшие 30 дней</h4>
+      <p class="stat-card__value">{{ expiring_soon_count|default:"0" }}</p>
+      <p class="stat-card__note">Планировать обучение в первую очередь</p>
+    </article>
+    <article class="stat-card stat-card--primary">
+      <h4>Всего в плане</h4>
+      <p class="stat-card__value">{{ total|default:"0" }}</p>
+      <p class="stat-card__note">На {{ planning_horizon_months }} мес.</p>
+    </article>
+  </div>
 
-            <div class="filter-field">
-                <label for="plan-horizon">Горизонт планирования</label>
-                <select id="plan-horizon" name="horizon">
-                    <option value="3" {% if planning_horizon_months == 3 %}selected{% endif %}>3 месяца</option>
-                    <option value="6" {% if planning_horizon_months == 6 %}selected{% endif %}>6 месяцев</option>
-                    <option value="12" {% if planning_horizon_months == 12 %}selected{% endif %}>12 месяцев</option>
-                </select>
-            </div>
-
-            <div class="filter-actions">
-                <button type="submit" class="button">Применить</button>
-            </div>
-        </div>
-    </form>
-
-    <div class="report-actions-bar">
-        <a href="{% url 'reports:training_plan_export' %}?{{ request.GET.urlencode }}&amp;format=xlsx" class="button-small">Экспорт в Excel</a>
-        <a href="{% url 'reports:training_plan_export' %}?{{ request.GET.urlencode }}&amp;format=pdf" class="button-small">Экспорт в PDF</a>
-    </div>
-
-    <div class="summary-grid summary-grid--three">
-        <div class="summary-card summary-danger">
-            <h4>Просрочено</h4>
-            <p class="value">{{ overdue_count|default:"0" }}</p>
-            <p class="summary-note">Срок действия обучения уже истек</p>
-        </div>
-        <div class="summary-card summary-warning">
-            <h4>Истекает в ближайшие 30 дней</h4>
-            <p class="value">{{ expiring_soon_count|default:"0" }}</p>
-            <p class="summary-note">Планировать обучение в первую очередь</p>
-        </div>
-        <div class="summary-card summary-primary">
-            <h4>Всего в плане</h4>
-            <p class="value">{{ total|default:"0" }}</p>
-            <p class="summary-note">На {{ planning_horizon_months }} месяцев</p>
-        </div>
-    </div>
-
-    {% if items %}
-    <div class="report-table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Приоритет</th>
-                    <th>ФИО сотрудника</th>
-                    <th>Должность / отдел</th>
-                    <th>Программа обучения</th>
-                    <th>Категория</th>
-                    <th>Последнее обучение</th>
-                    <th>Срок действия</th>
-                    <th>Причина</th>
-                    <th>Действия</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in items %}
-                <tr class="{% if item.priority == 1 %}plan-row--critical{% elif item.priority == 2 %}plan-row--high{% endif %}">
-                    <td>
-                        {% if item.priority == 1 %}
-                        <span class="badge badge-danger">Критический</span>
-                        {% elif item.priority == 2 %}
-                        <span class="badge badge-warning">Высокий</span>
-                        {% elif item.priority == 3 %}
-                        <span class="badge badge-info">Средний</span>
-                        {% elif item.priority == 4 %}
-                        <span class="badge badge-info">Низкий</span>
-                        {% else %}
-                        <span class="badge badge-success">Плановый</span>
-                        {% endif %}
-                    </td>
-                    <td class="cell-strong">
-                        <a href="{% url 'employees:employee_detail' item.employee.pk %}">
-                            {{ item.employee.last_name }} {{ item.employee.first_name }} {{ item.employee.middle_name }}
-                        </a>
-                    </td>
-                    <td>
-                        {{ item.employee.position|default:"-" }}
-                        <span class="text-muted">{{ item.employee.department|default:"-" }}</span>
-                    </td>
-                    <td>{{ item.program.name }}</td>
-                    <td>
-                        <span class="badge {% if item.program.category.code == 'SAFETY' %}category-badge--safety{% elif item.program.category.code == 'FIRE' %}category-badge--fire{% elif item.program.category.code == 'FIRST_AID' %}category-badge--first-aid{% elif item.program.category.code == 'ELECTRICAL' %}category-badge--electrical{% else %}category-badge--default{% endif %}">
-                            {{ item.program.category.name|default:"-" }}
-                        </span>
-                    </td>
-                    <td class="cell-nowrap">
-                        {% if item.last_training_date %}
-                        {{ item.last_training_date|date:"d.m.Y" }}
-                        {% else %}
-                        <span class="text-danger">Не пройдено</span>
-                        {% endif %}
-                    </td>
-                    <td class="cell-nowrap">
-                        {% if item.expiry_date %}
-                        {{ item.expiry_date|date:"d.m.Y" }}
-                        {% else %}
-                        <span class="text-muted">-</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ item.reason }}</td>
-                    <td>
-                        <a href="{% url 'trainings:training_create' item.employee.pk %}?program={{ item.program.id }}" class="button-small" title="Добавить обучение">Добавить</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% else %}
-    <div class="empty-state">
-        <strong>Сотрудников, требующих обучения, не найдено</strong>
-        В выбранной категории и горизонте планирования все сотрудники имеют действующее обучение.
-    </div>
-    {% endif %}
+  {% if items %}
+  <div class="report-table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">План-график обучения сотрудников</caption>
+      <thead>
+        <tr>
+          <th scope="col">Приоритет</th>
+          <th scope="col">ФИО сотрудника</th>
+          <th scope="col">Должность / отдел</th>
+          <th scope="col">Программа обучения</th>
+          <th scope="col">Категория</th>
+          <th scope="col">Последнее обучение</th>
+          <th scope="col">Срок действия</th>
+          <th scope="col">Причина</th>
+          <th scope="col">Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr class="{% if item.priority == 1 %}plan-row--critical{% elif item.priority == 2 %}plan-row--high{% endif %}">
+          <td>
+            {% if item.priority == 1 %}
+              <span class="badge badge-danger">Критический</span>
+            {% elif item.priority == 2 %}
+              <span class="badge badge-warning">Высокий</span>
+            {% elif item.priority == 3 %}
+              <span class="badge badge-info">Средний</span>
+            {% elif item.priority == 4 %}
+              <span class="badge badge-info">Низкий</span>
+            {% else %}
+              <span class="badge badge-success">Плановый</span>
+            {% endif %}
+          </td>
+          <td class="cell-strong">
+            <a href="{% url 'employees:employee_detail' item.employee.pk %}">{{ item.employee.last_name }} {{ item.employee.first_name }} {{ item.employee.middle_name }}</a>
+          </td>
+          <td>
+            {{ item.employee.position|default:"—" }}
+            <span class="cell-note">{{ item.employee.department|default:"—" }}</span>
+          </td>
+          <td>{{ item.program.name }}</td>
+          <td>
+            <span class="badge {% if item.program.category.code == 'SAFETY' %}category-badge--safety{% elif item.program.category.code == 'FIRE' %}category-badge--fire{% elif item.program.category.code == 'FIRST_AID' %}category-badge--first-aid{% elif item.program.category.code == 'ELECTRICAL' %}category-badge--electrical{% else %}category-badge--default{% endif %}">
+              {{ item.program.category.name|default:"—" }}
+            </span>
+          </td>
+          <td class="cell-nowrap">
+            {% if item.last_training_date %}
+              {{ item.last_training_date|date:"d.m.Y" }}
+            {% else %}
+              <span class="text-danger">Не пройдено</span>
+            {% endif %}
+          </td>
+          <td class="cell-nowrap">
+            {% if item.expiry_date %}
+              {{ item.expiry_date|date:"d.m.Y" }}
+            {% else %}
+              <span class="cell-muted">—</span>
+            {% endif %}
+          </td>
+          <td>{{ item.reason }}</td>
+          <td>
+            <a href="{% url 'trainings:training_create' item.employee.pk %}?program={{ item.program.id }}" class="button button-secondary button-small" title="Добавить обучение">Добавить</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p><strong>Сотрудников, требующих обучения, не найдено.</strong> В выбранной категории и горизонте планирования все сотрудники имеют действующее обучение.</p>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

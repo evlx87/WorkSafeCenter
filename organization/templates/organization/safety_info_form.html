@@ -1,74 +1,72 @@
 {% extends 'base.html' %}
-{% block title %}Настройка данных организации по ОТ{% endblock %}
+{% block title %}WorkSafeCenter — Настройка данных организации по ОТ{% endblock %}
 
 {% block content %}
-<section>
-    <h2>⚙️ Настройка данных организации</h2>
-    <p style="color: #666;">Введите данные, необходимые для учета по охране труда и формирования документов.</p>
+<section class="page">
+  <header class="page-header">
+    <h2>Настройка данных организации</h2>
+    <a href="{% url 'organization:organization_info' %}" class="button button-secondary">Назад к структуре</a>
+  </header>
 
-    <form method="post">
-        {% csrf_token %}
+  <p class="cell-note">Данные, необходимые для учёта по охране труда и формирования документов.</p>
 
-        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+  <form method="post" class="form-card" novalidate>
+    {% csrf_token %}
 
-            <h3 class="form-full-width">Общие реквизиты</h3>
-            <div class="form-item form-full-width">
-                <label for="{{ form.name_full.id_for_label }}">{{ form.name_full.label }}:</label>
-                {{ form.name_full }}
-            </div>
+    <div class="form-grid form-grid--two">
+      <h3 class="form-full-width">Общие реквизиты</h3>
 
-            <div class="form-item">
-                <label for="{{ form.inn.id_for_label }}">{{ form.inn.label }}:</label>
-                {{ form.inn }}
-            </div>
-            <div class="form-item">
-                <label for="{{ form.ogrn.id_for_label }}">{{ form.ogrn.label }}:</label>
-                {{ form.ogrn }}
-            </div>
+      <div class="form-group form-full-width">
+        <label for="{{ form.name_full.id_for_label }}">{{ form.name_full.label }}</label>
+        {{ form.name_full }}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.inn.id_for_label }}">{{ form.inn.label }}</label>
+        {{ form.inn }}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.ogrn.id_for_label }}">{{ form.ogrn.label }}</label>
+        {{ form.ogrn }}
+      </div>
+      <div class="form-group form-full-width">
+        <label for="{{ form.address_legal.id_for_label }}">{{ form.address_legal.label }}</label>
+        {{ form.address_legal }}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.contact_phone.id_for_label }}">{{ form.contact_phone.label }}</label>
+        {{ form.contact_phone }}
+      </div>
 
-            <div class="form-item form-full-width">
-                <label for="{{ form.address_legal.id_for_label }}">{{ form.address_legal.label }}:</label>
-                {{ form.address_legal }}
-            </div>
-            <div class="form-item">
-                <label for="{{ form.contact_phone.id_for_label }}">{{ form.contact_phone.label }}:</label>
-                {{ form.contact_phone }}
-            </div>
+      <hr class="form-full-width">
+      <h3 class="form-full-width">Ответственные лица (выбираются из сотрудников)</h3>
 
-            <hr class="form-full-width">
+      <div class="form-group">
+        <label for="{{ form.director.id_for_label }}">{{ form.director.label }}</label>
+        {{ form.director }}
+        <small class="field-hint">Выберите ФИО руководителя из списка сотрудников.</small>
+      </div>
+      <div class="form-group">
+        <label for="{{ form.director_position.id_for_label }}">{{ form.director_position.label }}</label>
+        {{ form.director_position }}
+      </div>
+      <div class="form-group form-full-width">
+        <label for="{{ form.safety_specialist.id_for_label }}">{{ form.safety_specialist.label }}</label>
+        {{ form.safety_specialist }}
+      </div>
+      <div class="form-group form-full-width">
+        <label for="{{ form.safety_committee_members.id_for_label }}">{{ form.safety_committee_members.label }}</label>
+        {{ form.safety_committee_members }}
+        <small class="field-hint">Удерживайте Ctrl (или Cmd) для выбора нескольких сотрудников.</small>
+      </div>
+    </div>
 
-            <h3 class="form-full-width">Ответственные лица (выбираются из Сотрудников)</h3>
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+    {% endif %}
 
-            <div class="form-item">
-                <label for="{{ form.director.id_for_label }}">{{ form.director.label }}:</label>
-                {{ form.director }}
-                <small class="help-text">Выберите ФИО руководителя из списка сотрудников.</small>
-            </div>
-            <div class="form-item">
-                <label for="{{ form.director_position.id_for_label }}">{{ form.director_position.label }}:</label>
-                {{ form.director_position }}
-            </div>
-            <div class="form-item form-full-width">
-                <label for="{{ form.safety_specialist.id_for_label }}">{{ form.safety_specialist.label }}:</label>
-                {{ form.safety_specialist }}
-            </div>
-
-            <div class="form-item form-full-width">
-                <label for="{{ form.safety_committee_members.id_for_label }}">{{ form.safety_committee_members.label }}:</label>
-                {{ form.safety_committee_members }}
-                <small class="help-text">Удерживайте Ctrl (или Cmd) для выбора нескольких сотрудников.</small>
-            </div>
-
-        </div>
-
-        {% for error in form.non_field_errors %}
-            <p class="error form-full-width">{{ error }}</p>
-        {% endfor %}
-
-
-        <div style="margin-top: 30px;">
-            <button type="submit" class="button">Сохранить настройки</button>
-        </div>
-    </form>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Сохранить настройки</button>
+    </div>
+  </form>
 </section>
 {% endblock %}

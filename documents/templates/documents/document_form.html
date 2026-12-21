@@ -1,47 +1,56 @@
 {% extends 'base.html' %}
-{% block content %}
-<section class="profile-card">
-    <h2>{% if form.instance.pk %}Редактирование{% else %}Добавление{% endif %} документа</h2>
+{% block title %}{% if form.instance.pk %}WorkSafeCenter — Редактирование документа{% else %}WorkSafeCenter — Добавление документа{% endif %}{% endblock %}
 
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <div style="margin-top: 20px;">
-            <button type="submit" class="button">Сохранить</button>
-            <a href="{% url 'documents:documents_list' %}" class="button" style="background-color: #95a5a6;">Отмена</a>
-        </div>
-    </form>
+{% block content %}
+<section class="page">
+  <header class="page-header">
+    <h2>{% if form.instance.pk %}Редактирование документа{% else %}Добавление документа{% endif %}</h2>
+  </header>
+
+  <form method="post" enctype="multipart/form-data" class="form-card" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    {{ form.as_p }}
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Сохранить</button>
+      <a href="{% url 'documents:documents_list' %}" class="button button-secondary">Отмена</a>
+    </div>
+  </form>
 </section>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const typeSelect = document.getElementById('id_document_type');
-    const fileContainer = document.getElementById('id_file_field').closest('p');
-    const linkContainer = document.getElementById('id_external_link_field').closest('p');
-    const employeeContainer = document.getElementById('id_employee_field').closest('p');
+// Переключение полей документа по типу (показать/скрыть сотрудника, ссылку, файл).
+document.addEventListener('DOMContentLoaded', function () {
+  var typeSelect = document.getElementById('id_document_type');
+  var fileContainer = document.getElementById('id_file_field');
+  var linkContainer = document.getElementById('id_external_link_field');
+  var employeeContainer = document.getElementById('id_employee_field');
+  if (!typeSelect || !fileContainer) return;
 
-    function toggleFields() {
-        const selectedType = typeSelect.value;
-
-        if (selectedType === 'CERTIFICATE' || selectedType === 'DIPLOMA') {
-            employeeContainer.style.display = 'block';
-        } else {
-            employeeContainer.style.display = 'none';
-            document.getElementById('id_employee_field').value = '';
-        }
-
-        if (selectedType === 'FEDERAL') {
-            linkContainer.style.display = 'block';
-        } else {
-            linkContainer.style.display = 'none';
-            document.getElementById('id_external_link_field').value = '';
-        }
-
-        fileContainer.style.display = 'block';
+  function toggleFields() {
+    var selectedType = typeSelect.value;
+    if (employeeContainer) {
+      employeeContainer.closest('p').style.display =
+        (selectedType === 'CERTIFICATE' || selectedType === 'DIPLOMA') ? 'block' : 'none';
+      if (selectedType !== 'CERTIFICATE' && selectedType !== 'DIPLOMA') {
+        document.getElementById('id_employee_field').value = '';
+      }
     }
+    if (linkContainer) {
+      linkContainer.closest('p').style.display = (selectedType === 'FEDERAL') ? 'block' : 'none';
+      if (selectedType !== 'FEDERAL') {
+        document.getElementById('id_external_link_field').value = '';
+      }
+    }
+    fileContainer.closest('p').style.display = 'block';
+  }
 
-    typeSelect.addEventListener('change', toggleFields);
-    toggleFields();
+  typeSelect.addEventListener('change', toggleFields);
+  toggleFields();
 });
 </script>
 {% endblock %}

@@ -1,106 +1,109 @@
 {% extends 'base.html' %}
-{% block title %}WorkSafeCenter - Реестр документов{% endblock %}
+{% block title %}WorkSafeCenter — Реестр документов{% endblock %}
 
 {% block content %}
-<section>
-    <div class="section-header">
-        <h2>📂 Реестр нормативных документов и актов</h2>
-        <a href="{% url 'documents:document_create' %}" class="button"> + Добавить документ</a>
-    </div>
+<section class="page">
+  <header class="page-header">
+    <h2>Реестр нормативных документов и актов</h2>
+    <a href="{% url 'documents:document_create' %}" class="button button-primary">Добавить документ</a>
+  </header>
 
-    <div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="?group=federal" class="button" style="background-color: #2980b9; text-decoration: none;">⚖️ НПА (РФ)</a>
-        <a href="?group=org" class="button" style="background-color: #27ae60; text-decoration: none;">🏢 Локальные акты</a>
-        <a href="{% url 'documents:documents_list' %}" class="button" style="background-color: #95a5a6; text-decoration: none;">Все документы</a>
-    </div>
+  <div class="filter-toolbar">
+    <a href="?group=federal" class="button button-secondary button-small">НПА (РФ)</a>
+    <a href="?group=org" class="button button-secondary button-small">Локальные акты</a>
+    <a href="{% url 'documents:documents_list' %}" class="button button-secondary button-small">Все документы</a>
+  </div>
 
-    <form method="get" action="{% url 'documents:documents_list' %}" class="filter-toolbar" style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
-        <input
-            type="text"
-            name="search_query"
-            placeholder="🔍 Поиск по названию..."
-            value="{{ search_query|default:'' }}"
-            style="min-width: 300px;"
-        >
+  <form method="get" action="{% url 'documents:documents_list' %}" class="filter-toolbar">
+    <label class="filter-field">
+      <span class="visually-hidden">Поиск по названию</span>
+      <input
+          type="search"
+          name="search_query"
+          placeholder="Поиск по названию..."
+          value="{{ search_query|default:'' }}"
+          autocomplete="off"
+      >
+    </label>
 
-        <select name="doc_type">
-            <option value="">📋 Все типы</option>
-            {% for code, name in doc_types %}
-            <option value="{{ code }}" {% if code == selected_doc_type %}selected{% endif %}>
-                {{ name }}
-            </option>
-            {% endfor %}
-        </select>
+    <label class="filter-field">
+      <span class="visually-hidden">Тип документа</span>
+      <select name="doc_type">
+        <option value="">Все типы</option>
+        {% for code, name in doc_types %}
+        <option value="{{ code }}" {% if code == selected_doc_type %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
 
-        <button type="submit">Применить</button>
-        <a href="{% url 'documents:documents_list' %}" style="color: #666; margin-left: 10px; font-size: 0.9em;">Сбросить</a>
-    </form>
+    <button type="submit" class="button button-primary button-small">Применить</button>
+    <a href="{% url 'documents:documents_list' %}" class="button button-secondary button-small">Сбросить</a>
+  </form>
 
-    {% if page_obj.object_list %}
-    <div class="profile-card" style="padding: 0; overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse;">
-            <thead>
-            <tr style="background-color: #f2f2f2; text-align: left;">
-                <th style="padding: 12px;">Название и тип</th>
-                <th style="padding: 12px;">Срок действия</th>
-                <th style="padding: 12px;">Статус</th>
-                <th style="padding: 12px;">Документ</th>
-                <th style="padding: 12px; width: 100px; text-align: center;">Действия</th>
-            </tr>
-            </thead>
-            <tbody>
-            {% for doc in page_obj.object_list %}
-            <tr style="border-bottom: 1px solid #eee; {% if doc.is_overdue %}background-color: #fff5f5;{% endif %}">
-                <td style="padding: 12px;">
-                    <div style="font-weight: bold; color: var(--primary-color);">{{ doc.title }}</div>
-                    <div style="font-size: 0.85em; color: #666; margin-top: 3px;">
-                        {{ doc.get_document_type_display }}
-                        {% if doc.employee %}
-                         | 👤 {{ doc.employee.last_name }} {{ doc.employee.first_name|slice:":1" }}.
-                        {% endif %}
-                    </div>
-                </td>
-                <td style="padding: 12px;">
-                    {% if doc.end_date %}
-                        {{ doc.end_date|date:"d.m.Y" }}
-                    {% else %}
-                        <span style="color: #95a5a6;">Бессрочно</span>
-                    {% endif %}
-                </td>
-                <td style="padding: 12px;">
-                    {% if doc.end_date %}
-                        {% if doc.is_overdue %}
-                            <span style="background-color: var(--danger-color); color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.8em;">Просрочен</span>
-                        {% else %}
-                            <span style="background-color: #27ae60; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.8em;">Актуален</span>
-                        {% endif %}
-                    {% else %}
-                        <span style="background-color: #27ae60; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.8em;">Действует</span>
-                    {% endif %}
-                </td>
-                <td style="padding: 12px;">
-                    {% if doc.file %}
-                        <a href="{{ doc.file.url }}" target="_blank" style="text-decoration: none; color: #2980b9;">⬇️ Файл</a>
-                    {% elif doc.external_link %}
-                        <a href="{{ doc.external_link }}" target="_blank" style="text-decoration: none; color: #2980b9;">🔗 Ссылка</a>
-                    {% else %}
-                        <span style="color: #ccc;">Нет файла</span>
-                    {% endif %}
-                </td>
-                <td style="padding: 12px; text-align: center;">
-                    <a href="{% url 'documents:documents_list' %}" title="Редактировать">✏️</a>
-                    <a href="{% url 'documents:document_delete' doc.pk %}" title="Удалить" style="color: var(--danger-color); margin-left: 10px;">🗑️</a>
-                </td>
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% include "includes/pagination.html" with page_obj=page_obj %}
-    {% else %}
-    <div style="text-align: center; padding: 50px; background: white; border-radius: 8px;">
-        <p style="color: #777;">Документы не найдены.</p>
-    </div>
-    {% endif %}
+  {% if page_obj.object_list %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Реестр нормативных документов и актов</caption>
+      <thead>
+      <tr>
+        <th scope="col">Название и тип</th>
+        <th scope="col">Срок действия</th>
+        <th scope="col">Статус</th>
+        <th scope="col">Документ</th>
+        <th scope="col">Действия</th>
+      </tr>
+      </thead>
+      <tbody>
+      {% for doc in page_obj.object_list %}
+      <tr {% if doc.is_overdue %}class="row--danger"{% endif %}>
+        <td>
+          <div class="link-strong">{{ doc.title }}</div>
+          <div class="cell-note">
+            {{ doc.get_document_type_display }}
+            {% if doc.employee %}| {{ doc.employee.last_name }} {{ doc.employee.first_name|slice:":1" }}.{% endif %}
+          </div>
+        </td>
+        <td>
+          {% if doc.end_date %}
+            {{ doc.end_date|date:"d.m.Y" }}
+          {% else %}
+            <span class="cell-muted">Бессрочно</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if doc.end_date %}
+            {% if doc.is_overdue %}
+              <span class="badge badge-danger">Просрочен</span>
+            {% else %}
+              <span class="badge badge-success">Актуален</span>
+            {% endif %}
+          {% else %}
+            <span class="badge badge-success">Действует</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if doc.file %}
+            <a href="{{ doc.file.url }}" target="_blank" class="button button-secondary button-small" rel="noopener">Файл</a>
+          {% elif doc.external_link %}
+            <a href="{{ doc.external_link }}" target="_blank" class="button button-secondary button-small" rel="noopener">Ссылка</a>
+          {% else %}
+            <span class="cell-muted">Нет файла</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'documents:documents_list' %}" class="button button-secondary button-small" title="Редактировать">Ред.</a>
+          <a href="{% url 'documents:document_delete' doc.pk %}" class="button button-danger button-small" title="Удалить">Удалить</a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" with page_obj=page_obj %}
+  {% else %}
+  <div class="empty-state">
+    <p>Документы не найдены.</p>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

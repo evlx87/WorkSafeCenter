@@ -1,91 +1,93 @@
 {% extends 'base.html' %}
-{% block title %}WorkSafeCenter - Журнал инцидентов{% endblock %}
+{% block title %}WorkSafeCenter — Журнал инцидентов{% endblock %}
 
 {% block content %}
-<section>
-    <div class="section-header">
-        <h2>🚨 Журнал происшествий и инцидентов</h2>
-        <a href="{% url 'incidents:incident_create' %}" class="button" style="background-color: var(--danger-color);"> + Зарегистрировать инцидент</a>
-    </div>
+<section class="page">
+  <header class="page-header">
+    <h2>Журнал происшествий и инцидентов</h2>
+    <a href="{% url 'incidents:incident_create' %}" class="button button-danger">Зарегистрировать инцидент</a>
+  </header>
 
-    <form method="get" action="{% url 'incidents:incident_list' %}" class="filter-toolbar">
-        <input
-            type="text"
-            name="search_query"
-            placeholder="🔍 Поиск по названию или сотруднику..."
-            value="{{ search_query }}"
-        >
-        <select name="severity">
-            <option value="">Все категории тяжести</option>
-            {% for value, label in severity_choices %}
-            <option value="{{ value }}" {% if value|stringformat:"s" == selected_severity %}selected{% endif %}>
-                {{ label }}
-            </option>
-            {% endfor %}
-        </select>
+  <form method="get" action="{% url 'incidents:incident_list' %}" class="filter-toolbar">
+    <label class="filter-field">
+      <span class="visually-hidden">Поиск по названию или сотруднику</span>
+      <input
+          type="search"
+          name="search_query"
+          placeholder="Поиск по названию или сотруднику..."
+          value="{{ search_query }}"
+          autocomplete="off"
+      >
+    </label>
 
-        <button type="submit">Применить</button>
-        <a href="{% url 'incidents:incident_list' %}" style="color: #666; margin-left: 10px; font-size: 0.9em;">Сбросить</a>
-    </form>
-
-    {% if page_obj.object_list %}
-    <table>
-        <thead>
-        <tr>
-            <th>Дата и место</th>
-            <th>Краткое описание</th>
-            <th>Тяжесть</th>
-            <th>Пострадавший (Сотрудник)</th>
-            <th style="width: 80px;">Действия</th>
-        </tr>
-        </thead>
-        <tbody>
-        {% for incident in page_obj.object_list %}
-        <tr
-            {% if incident.severity == 'critical' %}style="background-color: #fcebeb;"
-            {% elif incident.severity == 'major' %}style="background-color: #fffaf0;"
-            {% endif %}>
-            <td>
-                <strong>{{ incident.incident_date|date:"d.m.Y H:i" }}</strong>
-                <div style="font-size: 0.85em; color: #666; margin-top: 3px;">
-                    {{ incident.location|default:"Не указано" }}
-                </div>
-            </td>
-            <td>
-                <a href="{% url 'incidents:incident_detail' incident.pk %}" style="color: var(--primary-color);">
-                    {{ incident.title|truncatechars:70 }}
-                </a>
-            </td>
-            <td>
-                {% if incident.severity == 'critical' %}
-                    <span class="badge" style="background-color: #c0392b; color: white;">Критический</span>
-                {% elif incident.severity == 'major' %}
-                    <span class="badge badge-warning">Серьезный</span>
-                {% elif incident.severity == 'minor' %}
-                    <span class="badge badge-info">Незначительный</span>
-                {% else %}
-                    <span class="badge badge-success">Низкий риск</span>
-                {% endif %}
-            </td>
-            <td>
-                {% if incident.employee %}
-                    <a href="{% url 'employees:employee_detail' incident.employee.pk %}">
-                        {{ incident.employee.last_name }} {{ incident.employee.first_name }}
-                    </a>
-                {% else %}
-                    <span style="color: #999;">Гость / Другое</span>
-                {% endif %}
-            </td>
-            <td>
-                <a href="{% url 'incidents:incident_update' incident.pk %}" title="Редактировать">✏️</a>
-            </td>
-        </tr>
+    <label class="filter-field">
+      <span class="visually-hidden">Категория тяжести</span>
+      <select name="severity">
+        <option value="">Все категории тяжести</option>
+        {% for value, label in severity_choices %}
+        <option value="{{ value }}" {% if value|stringformat:"s" == selected_severity %}selected{% endif %}>
+          {{ label }}
+        </option>
         {% endfor %}
-        </tbody>
-    </table>
-    {% include "includes/pagination.html" with page_obj=page_obj %}
-    {% else %}
-    <p style="text-align: center; padding: 30px; color: #777;">Инциденты не зарегистрированы.</p>
-    {% endif %}
+      </select>
+    </label>
+
+    <button type="submit" class="button button-primary button-small">Применить</button>
+    <a href="{% url 'incidents:incident_list' %}" class="button button-secondary button-small">Сбросить</a>
+  </form>
+
+  {% if page_obj.object_list %}
+  <table class="data-table">
+    <caption class="visually-hidden">Журнал происшествий и инцидентов</caption>
+    <thead>
+    <tr>
+      <th scope="col">Дата и место</th>
+      <th scope="col">Краткое описание</th>
+      <th scope="col">Тяжесть</th>
+      <th scope="col">Пострадавший (сотрудник)</th>
+      <th scope="col">Действия</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for incident in page_obj.object_list %}
+    <tr {% if incident.severity == 'critical' %}class="row--danger"{% elif incident.severity == 'major' %}class="row--warning"{% endif %}>
+      <td>
+        <strong>{{ incident.incident_date|date:"d.m.Y H:i" }}</strong>
+        <div class="cell-note">{{ incident.location|default:"Не указано" }}</div>
+      </td>
+      <td>
+        <a href="{% url 'incidents:incident_detail' incident.pk %}" class="link-strong">{{ incident.title|truncatechars:70 }}</a>
+      </td>
+      <td>
+        {% if incident.severity == 'critical' %}
+          <span class="badge badge-danger">Критический</span>
+        {% elif incident.severity == 'major' %}
+          <span class="badge badge-warning">Серьезный</span>
+        {% elif incident.severity == 'minor' %}
+          <span class="badge badge-info">Незначительный</span>
+        {% else %}
+          <span class="badge badge-success">Низкий риск</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if incident.employee %}
+          <a href="{% url 'employees:employee_detail' incident.employee.pk %}">{{ incident.employee.last_name }} {{ incident.employee.first_name }}</a>
+        {% else %}
+          <span class="cell-muted">Гость / другое</span>
+        {% endif %}
+      </td>
+      <td>
+        <a href="{% url 'incidents:incident_update' incident.pk %}" class="button button-secondary button-small" title="Редактировать">Ред.</a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% include "includes/pagination.html" with page_obj=page_obj %}
+  {% else %}
+  <div class="empty-state">
+    <p>Инциденты не зарегистрированы.</p>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

@@ -1,25 +1,22 @@
 {% extends 'base.html' %}
-{% block title %}
-{% if form.instance.pk %}
-Редактирование обучения
-{% else %}
-Добавление обучения
-{% endif %}
-{% endblock %}
+{% block title %}{% if form.instance.pk %}WorkSafeCenter — Редактирование обучения{% else %}WorkSafeCenter — Добавление обучения{% endif %}{% endblock %}
+
 {% block content %}
-<section>
-  <h2>
-    {% if form.instance.pk %}
-    Редактирование обучения для сотрудника: {{ employee.first_name }} {{ employee.last_name }}
-    {% else %}
-    Добавление нового обучения для сотрудника: {{ employee.first_name }} {{ employee.last_name }}
-    {% endif %}
-  </h2>
-  <form method="post" enctype="multipart/form-data">
+<section class="page">
+  <header class="page-header">
+    <h2>{% if form.instance.pk %}Редактирование обучения: {{ employee.first_name }} {{ employee.last_name }}{% else %}Добавление обучения: {{ employee.first_name }} {{ employee.last_name }}{% endif %}</h2>
+    <a href="{% url 'employees:employee_detail' employee.pk %}" class="button button-secondary">Назад к карточке</a>
+  </header>
+
+  <form method="post" enctype="multipart/form-data" class="form-card" novalidate>
     {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+    {% endif %}
     {{ form.as_p }}
-    <button type="submit">Сохранить</button>
-    <a href="{% url 'employees:employee_detail' employee.pk %}">Отмена</a>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Сохранить</button>
+    </div>
   </form>
 </section>
 {% endblock %}
