@@ -139,7 +139,7 @@ fi
 # которые конфликтуют между собой на свежем pip (astroid==4.2.0b3 vs pylint 4.0.5 и т.п.).
 # Для production-установки ставим только runtime-зависимости: Django, БД, экспорт, шифрование, dotenv.
 # dev-инструменты не нужны на сервере (линтеры не входят в приложение).
-RUNTIME_DEPS="Django psycopg2-binary reportlab openpyxl pillow python-dotenv django-encrypted-model-fields cryptography python-dateutil"
+RUNTIME_DEPS="Django psycopg2-binary reportlab openpyxl pillow python-dotenv django-encrypted-model-fields cryptography python-dateutil gunicorn"
 "${VENV_DIR}/bin/pip" install $RUNTIME_DEPS -q || {
   echo "== runtime pip install failed, fallback to requirements.txt (may conflict) =="
   "${VENV_DIR}/bin/pip" install -r "${APP_DIR}/requirements.txt" -q
@@ -154,7 +154,7 @@ echo "== 5/10 .env (production) =="
   echo "DJANGO_SECRET_KEY=${SECRET_KEY}"
   echo "DJANGO_ENV=production"
   echo "DEBUG=False"
-  echo "ALLOWED_HOSTS=${SERVER_NAME},127.0.0.1,localhost"
+  echo "ALLOWED_HOSTS=${SERVER_NAME},127.0.0.1,localhost,192.168.199.163"
   echo "DB_ENGINE=django.db.backends.postgresql"
   echo "DB_NAME=${PG_DB}"
   echo "DB_USER=${PG_USER}"
@@ -259,6 +259,11 @@ except Exception as e:
 EOF
 fi
 
+# После установки gunicorn (шаг 4) и до конца — диагностируем ExecStart=203/EXEC (нет бинарника в venv):
+if [[ ! -x "${VENV_DIR}/bin/gunicorn" ]]; then
+  echo "ОШИБКА: ${VENV_DIR}/bin/gunicorn не найден — шаг 4 не поставил gunicorn; service не запустится (status 203/EXEC)."
+  "${VENV_DIR}/bin/pip" install gunicorn -q || true
+fi
 echo "== 9/10 systemd: gunicorn + nginx =="
 cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]
@@ -279,7 +284,16 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable --now "$SERVICE_NAME"
+# Перед enable – проверяем, что бинарник реально есть (203/EXEC иначе молча уйдёт в auto-restart loop):
+if [[ -x "${VENV_DIR}/bin/gunicorn" ]]; then
+  systemctl enable --now "$SERVICE_NAME"
+  sleep 2
+  if ! systemctl is-active --quiet "$SERVICE_NAME"; then
+    echo "ПРЕДУПРЕЖДЕНИЕ: ${SERVICE_NAME} не активен после enable --now — смотри journalctl -u ${SERVICE_NAME} -n 50 (частая причина: ALLOWED_HOSTS/DB/сокет). nginx отдаст 502 до исправления."
+  fi
+else
+  echo "ОШИБКА: gunicorn бинарник отсутствует после pip install — service НЕ включаем. Исправьте шаг 4 (pip install gunicorn) и повторите bash deploy_worksafe.sh."
+fi
 
 # nginx: только если ещё нет server block с этим именем
 if ! grep -rq "server_name ${SERVER_NAME}" /etc/nginx/sites-enabled/ 2>/dev/null; then
