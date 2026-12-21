@@ -139,7 +139,7 @@ fi
 # которые конфликтуют между собой на свежем pip (astroid==4.2.0b3 vs pylint 4.0.5 и т.п.).
 # Для production-установки ставим только runtime-зависимости: Django, БД, экспорт, шифрование, dotenv.
 # dev-инструменты не нужны на сервере (линтеры не входят в приложение).
-RUNTIME_DEPS="Django psycopg2-binary reportlab openpyxl pillow python-dotenv django-encrypted-model-fields cryptography"
+RUNTIME_DEPS="Django psycopg2-binary reportlab openpyxl pillow python-dotenv django-encrypted-model-fields cryptography python-dateutil"
 "${VENV_DIR}/bin/pip" install $RUNTIME_DEPS -q || {
   echo "== runtime pip install failed, fallback to requirements.txt (may conflict) =="
   "${VENV_DIR}/bin/pip" install -r "${APP_DIR}/requirements.txt" -q
