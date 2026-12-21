@@ -364,6 +364,9 @@ class Training(models.Model):
             models.Index(fields=['employee', 'next_training_date']),
             models.Index(fields=['program', 'training_date']),
         ]
+        unique_together = [
+            ('employee', 'program', 'training_date'),
+        ]
 
     def __str__(self):
         return f"{self.employee} - {self.raw_program_name or self.program.name}"
@@ -466,6 +469,9 @@ class Instruction(models.Model):
         ordering = ['-training_date']
         indexes = [
             models.Index(fields=['employee', 'next_training_date']),
+        ]
+        unique_together = [
+            ('employee', 'instruction_type', 'training_date'),
         ]
 
     def __str__(self):

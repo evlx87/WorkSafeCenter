@@ -24,6 +24,9 @@ class MedicalCheck(models.Model):
             models.Index(fields=['employee', 'next_check_date']),
             models.Index(fields=['check_date']),
         ]
+        unique_together = [
+            ('employee', 'check_date'),
+        ]
 
     @property
     def is_overdue(self):
