@@ -10,25 +10,18 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # proxy_set_header X-Forwarded-Proto $scheme;
 # proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 
-# Безопасность
-# SECURE_SSL_REDIRECT переадресовывает http→https ТОЛЬКО когда за прокси с X-Forwarded-Proto: https
-# (см. SECURE_PROXY_SSL_HEADER ниже). До certbot nginx отдаёт $scheme=http → редиректа нет, вход по IP работает.
-# Когда появится HTTPS (certbot после DNS) — редирект включится автоматически, без правки кода.
-# Для варианта «только HTTP на 80 без HTTPS вообще» (пилот/локальная сеть) — закомментируйте следующую строку,
-# но тогда уберите и SECURE_HSTS_* (браузер запомнит HSTS на год и будет резать http после первой https-сессии).
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+# Безопасность.
+# До реального HTTPS (certbot после DNS) nginx на 80 отдаёт scheme=http. Cookie-флаги Secure
+# (CSRF_COOKIE_SECURE / SESSION_COOKIE_SECURE) в таком режиме убивают вход: браузер НЕ сохраняет
+# Secure-cookie с http-страницы → csrftoken не приходит в POST формы логина → 403 «Ошибка проверки
+# CSRF» (именно это было у клиента после смены пароля). Поэтому флаги Secure для cookie — за
+# HTTPS_READY (как SECURE_SSL_REDIRECT/HSTS): по умолчанию выключены до certbot, включаются
+# одной строкой HTTPS_READY=true в .env после DNS+certbot. CSRF-токен в форме остаётся всегда.
+CSRF_COOKIE_SECURE = _https_ready
+SESSION_COOKIE_SECURE = _https_ready
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
-# HSTS включаем только вместе с работающим HTTPS (certbot после DNS). До этого 301 на https:// от nginx+gunicorn
-# в локальной сети без сертификата = браузер не откроет страницу (нет https-слушателя на 443). Флаг ниже —
-# единственный переключатель «HTTPS реально есть»: при False SECURE_SSL_REDIRECT/HSTS не применяются
-# (см. блок под ним), не трогая остальные secure-флаги cookie (они безвредны за nginx на 80).
-SECURE_HSTS_SECONDS = 0
-SECURE_HSTS_INCLUDE_SUBDOMAINS = False
-SECURE_HSTS_PRELOAD = False
 
 # Кэширование (опционально)
 # CACHES = {
