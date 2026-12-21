@@ -82,13 +82,3 @@ class LoginRequiredMiddlewareTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/accounts/login/?next=/", response["Location"])
 
-    def test_root_route_redirects_to_login(self):
-        response = self._get("/")
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/accounts/login/?next=/", response["Location"])
-
-    def test_root_redirects_to_login(self):
-        response = self._get("/")
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/accounts/login/?next=/", response["Location"])
-
