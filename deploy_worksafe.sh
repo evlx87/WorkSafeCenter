@@ -212,9 +212,9 @@ echo "== 8/10 Пользователи (админ + тестовый) =="
 # Идемпотентно: если пользователь уже есть — не трогаем пароль, но гарантируем группу/роль тестового.
 # ВАЖНО: UserProfile создаётся миграцией accounts 0001 (OneToOne на User). Профиль нельзя трогать
 # через get_or_create ДО migrate (relation "accounts_userprofile" does not exist) — поэтому шаг 8
-# идёт строго ПОСЛЕ шага 7 (migrate), а создание профиля обёрнуто в try/except: если таблицы ещё
-# нет (шаг 7 упал ранее) — просто сообщаем, не роняем установку; роль 'observer' проставится при
-# первом успешном migrate (повторный запуск скрипта).
+# идёт строго ПОСЛЕ шага 7 (makemigrations+migrate), а создание профиля обёрнуто в try/except:
+# если таблицы ещё нет (шаг 7 упал ранее) — просто сообщаем, не роняем установку; роль 'observer'
+# проставится при первом успешном migrate (повторный запуск скрипта).
 ADMIN_EXISTS=$(sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py shell -c \
   "from django.contrib.auth.models import User; print(User.objects.filter(username='${ADMIN_USERNAME}').exists())" 2>/dev/null || echo "False")
 if [[ "$ADMIN_EXISTS" != "True" ]]; then
