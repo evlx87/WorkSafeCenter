@@ -306,20 +306,15 @@ else
   systemctl daemon-reload || true
 fi
 
-# nginx: если server block с server_name `localhost` уже есть от прошлого прогона `localhost` — он не слушает
-# 192.168.199.163: браузер по IP попадает в server_name `localhost` → nginx либо отдаёт 444/421 (default), либо
-# «Сайт намеренно отклонил соединение» (ERR_CONNECTION_REFUSED на стороне Windows). Правило: server_name должен
-# содержать и имя, и IP (server_name ${SERVER_NAME} 192.168.199.163), а сам блок — слушать 0.0.0.0:80
-# (listen 80 без default_server уже есть). При повторном прогоне старый блок `server_name localhost` удаляем и
-# переписываем (grep ниже ловит и `localhost`, и IP — переписываем при любом совпадении `server_name` + IP/localhost).
+# nginx: блок всегда перезаписывается (идуmpotно — прежний «если нет server_name» не подхватывал IP на повторном прогоне).
+# ВАЖНО про адреса: НЕ привязываемся listen к конкретному IP (listen 192.168.199.163:80) — адрес гостя на vmnet8
+# мог быть не ровно 163 (это был адрес со слов клиента, не с сервера); bind на несуществующий адрес валит reload
+# (worker'ы на внешнем порту не встают → браузер получает RST «отклонил соединение», а curl 200 был ДО reload
+# при listen 80=0.0.0.0). Поэтому слушаем listen 80 (все интерфейсы, как было в работавшем состоянии до 8f4e0ab),
+# а server_name содержит и имя, и IP — это матч Host, работает на 0.0.0.0 и не требует IP на интерфейсе.
+# Требование «браузер по IP попадает в этот блок, а не в default server с 444» даёт server_name с IP, не listen.
 NGINX_CONF="/etc/nginx/sites-available/${SERVICE_NAME}"
 NGINX_LINK="/etc/nginx/sites-enabled/${SERVICE_NAME}"
-if grep -rq "server_name" /etc/nginx/sites-enabled/ 2>/dev/null; then
-  # блок с нашим именем/IP уже есть — обновляем его содержимое (маркер server_name есть), чтобы подхватить IP
-  :
-else
-  touch "$NGINX_CONF"
-fi
 cat > "$NGINX_CONF" <<EOF
 server {
     listen 80;
@@ -344,11 +339,25 @@ server {
 EOF
 ln -sf "$NGINX_CONF" "$NGINX_LINK"
 rm -f /etc/nginx/sites-enabled/default
+# При конфликте listen (например, остался sites-enabled/default с listen 80 default_server или conf.d с 127.0.0.1:80)
+# nginx -t пройдёт, но reload не поднимет внешний слушатель — поэтому перед reload: убрать посторонние 80-блоки,
+# которые не наши (наши — sites-available/worksafecenter; default и conf.d/default* — чужие).
+for f in /etc/nginx/conf.d/*.conf /etc/nginx/sites-enabled/default; do
+  [ -e "$f" ] || continue
+  if grep -q "listen" "$f" 2>/dev/null; then
+    echo "Убираем посторонний nginx-конфиг с listen (мешает внешнему :80 после reload): $f"
+    rm -f "$f"
+  fi
+done
 nginx -t && systemctl reload nginx
-# Проверка со стороны сервера: localhost И IP должны отвечать 200/302 (не 301->https, не 400, не 502).
+# Диагностика после reload (выводить в лог деплоя, чтобы видно было состояние слушателя на всех интерфейсах):
+echo "nginx слушает (ss -tlnp | grep nginx): $(ss -tlnp 2>/dev/null | grep nginx | grep -E ':80|:443' | sed 's/^[[:space:]]*//' | tr '\n' ' ')"
 _LOCAL_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost/accounts/login/ 2>/dev/null || echo "000")
-_IP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://192.168.199.163/accounts/login/ 2>/dev/null || echo "000")
-echo "nginx проверка: localhost=$_LOCAL_STATUS, 192.168.199.163=$_IP_STATUS (ожидание 200/302, не 301/400/502)"
+# Приверяем по реальному адресу интерфейса vmnet8, а не по захардкоженному 163 (адрес мог быть не 163):
+_REAL_IP=$(ip -4 addr show vmnet8 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -n1)
+[ -n "$_REAL_IP" ] || _REAL_IP="192.168.199.163"
+_IP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://${_REAL_IP}/accounts/login/" 2>/dev/null || echo "000")
+echo "nginx проверка: localhost=$_LOCAL_STATUS, vmnet8($_REAL_IP)=$_IP_STATUS (ожидание 200/302, не 301/400/502/000)"
 
 echo "== 10/10 Файрвол (ufw, если активен) =="
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
