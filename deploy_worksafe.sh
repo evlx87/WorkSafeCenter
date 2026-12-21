@@ -156,8 +156,14 @@ RUNTIME_DEPS="Django psycopg2-binary reportlab openpyxl pillow python-dotenv dja
 }
 
 echo "== 5/10 .env (production) =="
-# DB_PASSWORD обязателен для PostgreSQL (scram-sha-256); если не задан — генерируем ДО записи .env,
-# чтобы строка ниже не падала с 'unbound variable' при set -u.
+# .env (production). HTTPS_READY НЕ пишем (по умолчанию False — вход по http до certbot;
+# cookie-флаги Secure за флагом, см. config/settings/production.py). При DNS+certbot добавить
+# строку 'HTTPS_READY=true' в этот файл руками и рестарт — включит CSRF/Session Secure + редирект.
+# CSRF_TRUSTED_ORIGINS — обязательный список Origin'ов (НЕ Host!), с которых браузер шлёт POST:
+# форма логина отправляется с http://192.168.199.163/accounts/login (и localhost) — Django 5.x без
+# trusted-origin отклоняет POST с заголовком Origin даже при верном csrftoken-cookie (403 CSRF —
+# вторая причина «Ошибка проверки CSRF» после cookie-флага; обе закрыты: cookie без Secure + IP
+# в trusted). Пишем и имя, и IP, и localhost/127.0.0.1 (браузер может слать любой из них).
 : "${DB_PASSWORD:=$(gen_password)}"
 {
   echo "# Production-окружение, сгенерировано deploy_worksafe.sh $(date -u +%FT%TZ)"
@@ -165,6 +171,7 @@ echo "== 5/10 .env (production) =="
   echo "DJANGO_ENV=production"
   echo "DEBUG=False"
   echo "ALLOWED_HOSTS=${SERVER_NAME},127.0.0.1,localhost,192.168.199.163"
+  echo "CSRF_TRUSTED_ORIGINS=http://${SERVER_NAME},http://192.168.199.163,http://localhost,http://127.0.0.1"
   echo "DB_ENGINE=django.db.backends.postgresql"
   echo "DB_NAME=${PG_DB}"
   echo "DB_USER=${PG_USER}"
