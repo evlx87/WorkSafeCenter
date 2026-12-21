@@ -109,7 +109,8 @@ def _check_instructions(employee, today):
     """Проверка инструктажей"""
     result = {'missing': [], 'expired': []}
 
-    # Вводный инструктаж (обязателен для всех в течение 60 дней)
+    # Вводный инструктаж (обязателен для всех в течение 60 дней).
+    # hire_date — DateField, но на случай строкового значения из импорта нормализуем.
     if employee.hire_date:
         from datetime import date
 

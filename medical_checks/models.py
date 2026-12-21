@@ -48,4 +48,3 @@ class MedicalCheck(models.Model):
         if isinstance(next_check_date, str):
             next_check_date = date.fromisoformat(next_check_date)
         return (next_check_date - timezone.now().date()).days
-        return None
