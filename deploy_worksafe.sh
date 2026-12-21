@@ -199,6 +199,11 @@ cd "$APP_DIR"
 # экспортируем переменные в окружение shell для manage.py. DB_PASSWORD уже в .env и в окружении ниже.
 set -a; source "$ENV_FILE"; set +a
 export DJANGO_ENV=production
+# Сначала генерируем миграции приложений, которых нет в репозитории (migrations/ вне git — шаг 2).
+# Без этого на чистом clone migrate применяет ТОЛЬКО contrib-миграции (admin/auth/contenttypes/sessions),
+# а accounts_userprofile/employees_* не создаются → шаг 8 падает «relation does not exist».
+# Идемпотентно: повторный запуск увидит существующие файлы и не пересоздаст их.
+sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py makemigrations accounts employees trainings documents incidents medical_checks notifications organization reports assessments --noinput
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py migrate --noinput
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py collectstatic --noinput
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py check
