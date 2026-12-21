@@ -6,6 +6,8 @@
 """
 
 from django.shortcuts import get_object_or_404, render
+
+from accounts.access import role_required
 from django.utils import timezone
 from django.views import View
 
