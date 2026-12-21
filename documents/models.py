@@ -1,8 +1,17 @@
+import os
+
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
 from employees.models import Employee
 from trainings.validators import validate_pdf_or_image
+
+
+def validate_file_extension(value):
+    ext = os.path.splitext(value.name)[1].lower()
+    if ext in ('.exe', '.bat', '.cmd', '.ps1', '.sh', '.js', '.vbs', '.scr', '.com', '.pif'):
+        raise ValidationError('Загрузка исполняемых файлов запрещена.')
 
 
 # Create your models here.
@@ -58,7 +67,8 @@ class Document(models.Model):
         upload_to='documents/',
         verbose_name="Файл",
         null=True,
-        blank=True)
+        blank=True,
+        validators=[validate_pdf_or_image, validate_file_extension])
     external_link = models.URLField(
         verbose_name="Ссылка на ресурс",
         null=True,
@@ -83,6 +93,11 @@ class Document(models.Model):
     class Meta:
         verbose_name = "Документ"
         verbose_name_plural = "Документы"
+        indexes = [
+            models.Index(fields=['category', 'end_date']),
+            models.Index(fields=['end_date']),
+            models.Index(fields=['upload_date']),
+        ]
 
     def __str__(self):
         return self.title

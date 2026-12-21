@@ -1,20 +1,84 @@
 {% extends 'base.html' %}
-
-{% block title %}
-WorkSafeCenter - Отчёт по просроченным инструктажам
-{% endblock %}
-
+{% block title %}WorkSafeCenter - Просроченные инструктажи{% endblock %}
 {% block content %}
 <section>
-  <h2>Просроченные инструктажи</h2>
-  {% if employees %}
-  <ul>
-    {% for employee in employees %}
-    <li>{{ employee.last_name }} {{ employee.first_name }} - {{ employee.position }} ({{ employee.department }})</li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p>Просроченных инструктажей нет.</p>
-  {% endif %}
+    <div class="section-header">
+        <h2>Просроченные инструктажи</h2>
+        <a href="{% url 'reports:reports_index' %}" class="button button-secondary">Назад к отчетам</a>
+    </div>
+    <p class="report-lead">
+        Инструктажи с истекшим сроком повторного проведения и инструктажи, срок которых истекает в ближайшие 30 дней.
+    </p>
+
+    <div class="report-actions-bar">
+        <a href="{% url 'reports:overdue_trainings_export' 'xlsx' %}" class="button-small">Экспорт в Excel</a>
+        <a href="{% url 'reports:overdue_trainings_export' 'pdf' %}" class="button-small">Экспорт в PDF</a>
+    </div>
+
+    <div class="summary-grid summary-grid--three">
+        <div class="summary-card summary-danger">
+            <h4>Просрочено</h4>
+            <p class="value">{{ stats.expired_count }}</p>
+            <p class="summary-note">Срок повторного инструктажа истек</p>
+        </div>
+        <div class="summary-card summary-warning">
+            <h4>Истекает в ближайшие 30 дней</h4>
+            <p class="value">{{ stats.expiring_count }}</p>
+            <p class="summary-note">Нужно запланировать инструктаж</p>
+        </div>
+        <div class="summary-card summary-primary">
+            <h4>Всего записей</h4>
+            <p class="value">{{ stats.total }}</p>
+            <p class="summary-note">С учетом истекающих сроков</p>
+        </div>
+    </div>
+
+    {% if items %}
+    <div class="report-table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ФИО</th>
+                    <th>Должность</th>
+                    <th>Отдел</th>
+                    <th>Инструктаж</th>
+                    <th>Дата проведения</th>
+                    <th>Следующий срок</th>
+                    <th>Просрочка, дней</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="cell-strong">
+                        <a href="{% url 'employees:employee_detail' item.employee.pk %}">{{ item.employee.last_name }} {{ item.employee.first_name }} {{ item.employee.middle_name }}</a>
+                    </td>
+                    <td>{{ item.employee.position|default:"-" }}</td>
+                    <td>{{ item.employee.department|default:"-" }}</td>
+                    <td>{{ item.instruction_type.name }}</td>
+                    <td class="cell-nowrap">{{ item.training_date|date:"d.m.Y" }}</td>
+                    <td class="cell-nowrap">{{ item.next_training_date|date:"d.m.Y" }}</td>
+                    <td class="cell-num">
+                        {% if item.is_overdue %}{{ item.days_overdue }}{% else %}до срока: {{ item.days_left }}{% endif %}
+                    </td>
+                    <td>
+                        {% if item.is_overdue %}
+                        <span class="badge badge-danger">{{ item.status_label }}</span>
+                        {% else %}
+                        <span class="badge badge-warning">{{ item.status_label }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <strong>Просроченных инструктажей нет</strong>
+        Все повторные инструктажи проведены в срок, ближайшие 30 дней сроков не истекает.
+    </div>
+    {% endif %}
 </section>
 {% endblock %}

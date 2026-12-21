@@ -120,3 +120,7 @@ class RiskAssessment(models.Model):
     class Meta:
         verbose_name = "Оценка риска"
         verbose_name_plural = "Оценка рисков"
+        indexes = [
+            models.Index(fields=['workplace', 'risk_level']),
+            models.Index(fields=['last_update']),
+        ]

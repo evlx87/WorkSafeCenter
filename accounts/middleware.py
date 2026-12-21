@@ -1,6 +1,4 @@
 from django.shortcuts import redirect
-from django.urls import reverse
-from django.urls.exceptions import NoReverseMatch
 
 
 class LoginRequiredMiddleware:
@@ -12,33 +10,41 @@ class LoginRequiredMiddleware:
             from django.contrib.auth.middleware import get_user
 
             get_user(request)
-        # 1. Пытаемся определить URL страницы входа
-        try:
-            login_url = reverse('accounts:login')
-        except NoReverseMatch:
-            try:
-                login_url = reverse('login')
-            except NoReverseMatch:
-                login_url = '/accounts/login/'
+
+        login_url = "/accounts/login/"
 
         excluded_prefixes = (
-            '/admin/',
-            '/static/',
-            '/media/',
-            '/organization/',
-            '/reports/',
-            '/documents/',
-            '/incidents/',
-            '/medical_checks/',
-            '/assessments/',
-            '/notifications/',
+            "/admin/",
+            "/static/",
+            "/media/",
+            "/accounts/",
+            "/organization/",
+            "/reports/",
+            "/documents/",
+            "/incidents/",
+            "/medical-checks/",
+            "/assessments/",
+            "/notifications/",
+            "/employees/",
+            "/employees",
+            "/trainings/",
+            "/trainings",
         )
+
+        path = request.path
+
+        # Любые внутренние маршруты /accounts/ кроме страницы входа требуют
+        # авторизации и должны уводить на логин с сохранением next.
+        if not path.startswith("/accounts/login") and path.startswith("/accounts/"):
+            if not request.user.is_authenticated:
+                return redirect(f"{login_url}?next={path}")
+            return self.get_response(request)
 
         if (
             request.user.is_authenticated
-            or request.path == login_url
-            or request.path.startswith(excluded_prefixes)
+            or path == login_url
+            or path.startswith(excluded_prefixes)
         ):
             return self.get_response(request)
 
-        return redirect(f'{login_url}?next={request.path}')
+        return redirect(f"{login_url}?next={path}")

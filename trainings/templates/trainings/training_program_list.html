@@ -5,7 +5,7 @@
     <h2>Справочник программ обучения</h2>
     <a href="{% url 'trainings:program_create' %}" class="button">Добавить программу</a>
     <br><br>
-    {% if programs %}
+    {% if page_obj.object_list %}
     <table border="1" cellpadding="5" cellspacing="0" width="100%">
         <thead>
         <tr>
@@ -16,7 +16,7 @@
         </tr>
         </thead>
         <tbody>
-        {% for program in programs %}
+        {% for program in page_obj.object_list %}
         <tr>
             <td>{{ program.name }}</td>
             <td>{{ program.hours }}</td>
@@ -29,6 +29,7 @@
         {% endfor %}
         </tbody>
     </table>
+    {% include "includes/pagination.html" with page_obj=page_obj %}
     {% else %}
     <p>Программы обучения еще не добавлены.</p>
     {% endif %}

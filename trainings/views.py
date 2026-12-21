@@ -1,3 +1,4 @@
+from django.core.paginator import Paginator
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.shortcuts import render
@@ -29,6 +30,10 @@ def training_program_list(request):
         total_count=Count('training')
     )
 
+    paginator = Paginator(programs_with_counts, 20)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
     total_programs_count = programs.count()
     total_employees_count = Employee.objects.count()
     overdue_employees_count = Instruction.objects.filter(
@@ -37,7 +42,8 @@ def training_program_list(request):
             count__gt=0).count()
 
     context = {
-        'programs': programs_with_counts,
+        'programs': page_obj.object_list,
+        'page_obj': page_obj,
         'total_programs_count': total_programs_count,
         'total_employees_count': total_employees_count,
         'overdue_employees_count': overdue_employees_count,

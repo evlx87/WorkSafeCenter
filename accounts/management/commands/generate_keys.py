@@ -28,6 +28,12 @@ class Command(BaseCommand):
             action='store_true',
             help='Перезаписать существующий файл-ключ без подтверждения'
         )
+        parser.add_argument(
+            '--ttl-days',
+            type=int,
+            default=90,
+            help='Срок действия ключа в днях (по умолчанию 90)'
+        )
 
     def _hash_token(self, token):
         """Хэширует токен для безопасного хранения в БД"""
@@ -37,6 +43,7 @@ class Command(BaseCommand):
         username = options['username']
         output_dir = options['output_dir']
         force = options['force']
+        ttl_days = options.get('ttl_days', 90)
 
         # Проверяем существование пользователя
         try:
@@ -46,7 +53,7 @@ class Command(BaseCommand):
                 f'Пользователь "{username}" не найден в системе.')
 
         # Определяем директорию для сохранения
-        if not output_dir:
+        if output_dir is None:
             output_dir = os.path.join(settings.BASE_DIR, 'keys')
             self.stdout.write(
                 self.style.WARNING(
@@ -83,7 +90,10 @@ class Command(BaseCommand):
                 user=user,
                 defaults={'auth_token_hash': token_hash}
             )
+            profile.rotate_token(token_hash, ttl_days=ttl_days)
 
+            issued = profile.auth_token_issued_at
+            valid_until = profile.auth_token_valid_until
             self.stdout.write(self.style.SUCCESS(
                 f'✅ Успешно: Файл-ключ для "{username}" создан.'
             ))

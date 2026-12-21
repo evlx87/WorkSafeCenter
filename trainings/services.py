@@ -40,7 +40,7 @@ def get_next_training_date(training_date, frequency_months):
     return None
 
 
-def check_employee_compliance(employee: Employee):
+def check_employee_compliance(employee: Employee, today=None):
     """
     Проверка сотрудника на соответствие требованиям по обучению
     Учитываются ТОЛЬКО 4 основные категории:
@@ -48,6 +48,8 @@ def check_employee_compliance(employee: Employee):
     - Пожарная безопасность (69-ФЗ, 123-ФЗ)
     - Первая помощь (273-ФЗ, Постановление № 2464)
     - Электробезопасность (Приказ № 811)
+
+    ``today`` — необязательная дата проверки (по умолчанию текущая).
     """
     status = {
         'missing_programs': [],
@@ -60,7 +62,7 @@ def check_employee_compliance(employee: Employee):
     if employee.termination_date:
         return status
 
-    today = timezone.now().date()
+    today = today or timezone.now().date()
 
     # 1. Проверка обязательных программ обучения
     required_programs = _get_required_programs(employee)
@@ -74,10 +76,14 @@ def check_employee_compliance(employee: Employee):
                 _make_program_item(program, 'Обучение не пройдено')
             )
         elif last_training.next_training_date and last_training.next_training_date < today:
+            expired_date = last_training.next_training_date
             status['expired_programs'].append(
                 _make_program_item(
-                    program, f'Срок истёк {
-                        last_training.next_training_date.strftime("%d.%m.%Y")}'))
+                    program,
+                    f'Срок истёк {expired_date.strftime("%d.%m.%Y")}',
+                    expired_date=expired_date,
+                )
+            )
 
     # 2. Проверка инструктажей (оставляем старую реализацию, она работает)
     instruction_result = _check_instructions(employee, today)

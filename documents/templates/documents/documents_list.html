@@ -36,7 +36,7 @@
         <a href="{% url 'documents:documents_list' %}" style="color: #666; margin-left: 10px; font-size: 0.9em;">Сбросить</a>
     </form>
 
-    {% if documents %}
+    {% if page_obj.object_list %}
     <div class="profile-card" style="padding: 0; overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse;">
             <thead>
@@ -49,7 +49,7 @@
             </tr>
             </thead>
             <tbody>
-            {% for doc in documents %}
+            {% for doc in page_obj.object_list %}
             <tr style="border-bottom: 1px solid #eee; {% if doc.is_overdue %}background-color: #fff5f5;{% endif %}">
                 <td style="padding: 12px;">
                     <div style="font-weight: bold; color: var(--primary-color);">{{ doc.title }}</div>
@@ -96,6 +96,7 @@
             </tbody>
         </table>
     </div>
+    {% include "includes/pagination.html" with page_obj=page_obj %}
     {% else %}
     <div style="text-align: center; padding: 50px; background: white; border-radius: 8px;">
         <p style="color: #777;">Документы не найдены.</p>

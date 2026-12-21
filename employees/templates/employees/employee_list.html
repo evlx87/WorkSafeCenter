@@ -28,7 +28,7 @@
       <a href="{% url 'employees:employee_list' %}" style="color: #666; margin-left: 10px; font-size: 0.9em;">Сбросить</a>
   </form>
 
-  {% if employees %}
+  {% if page_obj.object_list %}
   <table>
     <thead>
     <tr>
@@ -39,7 +39,7 @@
     </tr>
     </thead>
     <tbody>
-    {% for employee in employees %}
+    {% for employee in page_obj.object_list %}
     <tr {% if employee.termination_date %}style="background-color: #fff5f5;"{% endif %}>
       <td>
         <a href="{% url 'employees:employee_detail' employee.pk %}" style="font-weight: bold; color: var(--primary-color);">
@@ -70,6 +70,7 @@
     {% endfor %}
     </tbody>
   </table>
+  {% include "includes/pagination.html" with page_obj=page_obj %}
   {% else %}
   <div style="text-align: center; padding: 40px; color: #777;">
       <p>Сотрудники не найдены. Попробуйте изменить параметры поиска.</p>

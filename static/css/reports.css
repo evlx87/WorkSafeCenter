@@ -1,0 +1,448 @@
+/* ========================================
+   ОТЧЁТЫ: общие элементы страниц и экспорта
+   Локальные стили, без внешних шрифтов и CDN.
+   ======================================== */
+
+/* Панель действий: экспорт XLSX/PDF, переходы назад */
+.report-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+
+.report-actions-bar .button {
+  padding: 0.5rem 1.1rem;
+  font-size: 0.95rem;
+}
+
+.report-actions-bar--end {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+/* Заголовок раздела отчёта */
+.report-heading {
+  margin-bottom: var(--space-2);
+}
+
+.report-lead {
+  margin: 0 0 var(--space-4);
+  color: var(--gray-600);
+  font-size: var(--font-size-sm);
+}
+
+.report-divider {
+  border: none;
+  border-top: 1px solid var(--gray-200);
+  margin: var(--space-5) 0;
+}
+
+/* Таблица отчёта в контейнере с горизонтальной прокруткой */
+.report-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  margin: var(--space-4) 0;
+}
+
+.report-table-wrap table {
+  margin: 0;
+  min-width: 720px;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.report-table-wrap--compact table {
+  min-width: 520px;
+}
+
+.report-table-wrap th {
+  white-space: nowrap;
+}
+
+.report-table-wrap td {
+  vertical-align: top;
+}
+
+.report-table-wrap td .text-muted {
+  display: block;
+  margin-top: 2px;
+}
+
+/* Пустое состояние отчёта */
+.empty-state {
+  text-align: center;
+  padding: var(--space-7) var(--space-4);
+  margin: var(--space-4) 0;
+  background: var(--gray-50);
+  border: 1px dashed var(--gray-300);
+  border-radius: var(--radius-md);
+  color: var(--gray-600);
+}
+
+.empty-state strong {
+  display: block;
+  color: var(--gray-700);
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-1);
+}
+
+/* Карточки сводки: дополнительные цвета и сетки */
+.summary-success { border-left-color: var(--success-500); }
+.summary-info { border-left-color: var(--accent-500); }
+
+.summary-grid--four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.summary-grid--five {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.summary-card .value {
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-card .summary-note {
+  margin-top: var(--space-1);
+}
+
+/* Кнопки и текст */
+.button-secondary,
+a.button-secondary {
+  background: linear-gradient(135deg, var(--gray-600), var(--gray-500));
+  color: #fff;
+}
+
+.button-secondary:hover,
+a.button-secondary:hover {
+  background: linear-gradient(135deg, var(--gray-700), var(--gray-600));
+  color: #fff;
+  text-decoration: none;
+}
+
+a.button,
+a.button:hover,
+a.button:focus {
+  text-decoration: none;
+}
+
+.button-small {
+  display: inline-block;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--accent-600), var(--accent-500));
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.button-small:hover,
+.button-small:focus {
+  background: linear-gradient(135deg, var(--accent-700), var(--accent-600));
+  color: #fff;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+
+a.button-small {
+  color: #fff;
+}
+
+.text-muted { color: var(--gray-600); }
+.text-danger { color: var(--danger-600); }
+.cell-strong { font-weight: 600; }
+.cell-nowrap { white-space: nowrap; }
+.cell-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Сетка фильтров отчёта */
+.filter-toolbar .filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.filter-toolbar .filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 180px;
+  flex: 1 1 200px;
+}
+
+.filter-toolbar .filter-field label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+
+.filter-toolbar .filter-field select {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+
+.filter-toolbar .filter-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.filter-toolbar .filter-actions .button {
+  padding: 0.55rem 1.1rem;
+  font-size: 0.95rem;
+}
+
+/* План обучения */
+.plan-row--critical td { background-color: #fff1f0; }
+.plan-row--high td { background-color: #fffaf0; }
+.plan-row--critical:hover td { background-color: #ffe4e1; }
+.plan-row--high:hover td { background-color: #fff3dc; }
+
+.category-badge--safety { background-color: #3498db; }
+.category-badge--fire { background-color: #e74c3c; }
+.category-badge--first-aid { background-color: #27ae60; }
+.category-badge--electrical { background-color: #f39c12; }
+.category-badge--default { background-color: #95a5a6; }
+
+.badge.category-badge--safety,
+.badge.category-badge--fire,
+.badge.category-badge--first-aid,
+.badge.category-badge--electrical,
+.badge.category-badge--default {
+  color: #fff;
+  text-transform: none;
+  font-weight: 600;
+}
+
+/* Центр отчётов: иконки карточек без эмодзи */
+.report-icon--training { background-color: #3498db; color: #fff; }
+.report-icon--medical { background-color: #e74c3c; color: #fff; }
+.report-icon--incidents { background-color: #f39c12; color: #fff; }
+.report-icon--plan { background-color: #9b59b6; color: #fff; }
+.report-icon--sout { background-color: #16a085; color: #fff; }
+.report-icon--documents { background-color: #2980b9; color: #fff; }
+.report-icon--risks { background-color: #d35400; color: #fff; }
+.report-icon--compliance { background-color: #27ae60; color: #fff; }
+
+.report-icon {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.report-btn {
+  background: linear-gradient(135deg, var(--accent-600), var(--accent-500));
+  color: #fff;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+}
+
+.report-btn:hover,
+.report-btn:focus {
+  background: linear-gradient(135deg, var(--accent-700), var(--accent-600));
+  color: #fff;
+  text-decoration: none;
+}
+
+.reports-intro {
+  color: var(--gray-600);
+  margin-bottom: var(--space-5);
+  font-size: var(--font-size-sm);
+}
+
+.reports-heading {
+  margin-top: 0;
+  color: var(--primary-color);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.reports-page-header {
+  margin-bottom: var(--space-5);
+  border-bottom: none;
+}
+
+.reports-plain-section {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.reports-plain-section:hover {
+  box-shadow: none;
+}
+
+/* Панель соответствия */
+.compliance-progress {
+  margin: var(--space-5) 0;
+}
+
+.compliance-progress .compliance-progress__labels {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+.compliance-progress .progress-bar {
+  height: 20px;
+  border-radius: 10px;
+  margin: 0;
+}
+
+.compliance-progress .progress-fill {
+  background: var(--accent-500);
+}
+
+.progress-fill--high { background: #27ae60; }
+.progress-fill--medium { background: #f39c12; }
+.progress-fill--low { background: #e74c3c; }
+
+.compliance-progress .progress-fill.progress-fill--high { background: #27ae60; }
+.compliance-progress .progress-fill.progress-fill--medium { background: #f39c12; }
+.compliance-progress .progress-fill.progress-fill--low { background: #e74c3c; }
+
+.compliance-alert {
+  padding: var(--space-4) var(--space-5);
+  margin: var(--space-4) 0;
+  border-left: 4px solid var(--gray-400);
+  border-radius: var(--radius-md);
+  background: var(--gray-100);
+}
+
+.compliance-alert h4 {
+  margin: 0 0 var(--space-1);
+}
+
+.compliance-alert p {
+  margin: 0;
+}
+
+.compliance-alert--danger {
+  background: var(--danger-50);
+  border-left-color: var(--danger-600);
+}
+
+.compliance-alert--danger h4 {
+  color: var(--danger-700);
+}
+
+.compliance-alert--success {
+  background: var(--success-50);
+  border-left-color: var(--success-500);
+}
+
+.compliance-alert--success h4 {
+  color: var(--success-700);
+}
+
+.compliance-section-title {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-xl);
+}
+
+.compliance-section-title--danger { color: var(--danger-700); }
+.compliance-section-title--warning { color: #856404; }
+
+.profile-details {
+  margin: var(--space-2) 0 0;
+  color: var(--gray-700);
+}
+
+/* Адаптивность */
+@media (max-width: 1024px) {
+  .summary-grid--four,
+  .summary-grid--five {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .summary-grid--four,
+  .summary-grid--five {
+    grid-template-columns: 1fr !important;
+  }
+
+  .report-actions-bar {
+    align-items: stretch;
+  }
+
+  .report-actions-bar .button,
+  .report-actions-bar .button-small {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .filter-toolbar .filter-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .filter-toolbar .filter-field {
+    flex-basis: 100%;
+  }
+
+  .reports-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Печать HTML-отчётов (PDF-экспорт строится отдельно на reportlab) */
+@media print {
+  .report-actions-bar,
+  .filter-toolbar,
+  .button-small,
+  .report-btn,
+  .reports-plain-section .section-header {
+    display: none !important;
+  }
+
+  .report-table-wrap {
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  .report-table-wrap table {
+    min-width: 0;
+    display: table;
+    font-size: 0.8rem;
+  }
+
+  .report-table-wrap th,
+  .report-table-wrap td {
+    border: 1px solid #000;
+    padding: 4px 6px;
+  }
+
+  .plan-row--critical td,
+  .plan-row--high td {
+    background-color: transparent;
+  }
+
+  section {
+    break-inside: auto;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}
