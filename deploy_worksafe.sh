@@ -154,6 +154,7 @@ _install_if_missing python3 python3-venv python3-pip postgresql nginx git curl c
 
 # ---------------- 2/10 Пользователь ОС и каталоги ----------------
 if ! id "$PROJECT_USER" >/dev/null 2>&1; then
+  groupadd --system "$PROJECT_GROUP" 2>/dev/null || true # гарантировать группу (для chown root:${PROJECT_GROUP} .env; useradd primary может быть users при USERGROUPS=no)
   useradd --system --create-home --home-dir "/home/${PROJECT_USER}" --shell /usr/sbin/nologin "$PROJECT_USER"
 fi
 mkdir -p "${DEPLOY_APP_DIR}" "${DEPLOY_LOG_DIR}" "${SECRETS_DIR}"
@@ -243,11 +244,14 @@ if [[ ! -f "${DEPLOY_ENV_FILE}" ]]; then
     printf 'ORG_ADDRESS_LEGAL="г. Москва, ул. Примерная, д. 1"\n'
     printf 'ORG_CONTACT_PHONE="+7 (000) 000-00-00"\n'
   } > "${DEPLOY_ENV_FILE}.tmp"
-  chmod 600 "${DEPLOY_ENV_FILE}.tmp"
-  chown root:root "${DEPLOY_ENV_FILE}.tmp"
+  # .env читает gunicorn ОТ пользователя приложения (step7 `sudo -u wsc manage.py migrate` /
+  # settings load_dotenv()): root:root 600 ломает migrate PermissionError (было у пользователя 14:12).
+  # Секреты не наружу: 640 root:${PROJECT_GROUP}, владелец root — wsc читает группой (wsc в ${PROJECT_GROUP}).
+  chmod 640 "${DEPLOY_ENV_FILE}.tmp"
+  chown root:"${PROJECT_GROUP}" "${DEPLOY_ENV_FILE}.tmp"
   mv "${DEPLOY_ENV_FILE}.tmp" "${DEPLOY_ENV_FILE}"
-  # Значения не логируем; в лог только факт и путь.
-  log ".env создан: ${DEPLOY_ENV_FILE} (root:root 600); секреты только в файле"
+# Значения не логируем; в лог только факт и путь.
+log ".env создан: ${DEPLOY_ENV_FILE} (root:${PROJECT_GROUP} 640); секреты только в файле"
 else
   # Повторный запуск: .env существует — синхронизируем производные от --server-name
   # строки (ALLOWED_HOSTS/CSRF_TRUSTED_ORIGINS) БЕЗ изменения ключей/паролей.
@@ -272,8 +276,15 @@ fi
 for var in DJANGO_SECRET_KEY FIELD_ENCRYPTION_KEY DB_PASSWORD; do
   grep -q "^${var}=" "${DEPLOY_ENV_FILE}" 2>/dev/null || die "в ${DEPLOY_ENV_FILE} отсутствует ${var}"
 done
-if [[ "$(stat -c '%a' "${DEPLOY_ENV_FILE}" 2>/dev/null)" != "600" && "$(stat -c '%a' "${DEPLOY_ENV_FILE}" 2>/dev/null)" != "640" ]]; then
-  chmod 600 "${DEPLOY_ENV_FILE}"
+# Права существующего .env: секретный файл, читаемый пользователем приложения (640 root:${PROJECT_GROUP});
+# 600 root:root ломает migrate (PermissionError на load_dotenv от wsc — падение 14:12). Не ужесточаем до 600,
+# если владелец/группа уже отличны — только правим режим до 640 при 600/ином, не трогая владельца.
+_env_mode="$(stat -c '%a' "${DEPLOY_ENV_FILE}" 2>/dev/null)"
+if [[ "$_env_mode" != "600" && "$_env_mode" != "640" ]]; then
+  chmod 640 "${DEPLOY_ENV_FILE}" 2>/dev/null || chmod 600 "${DEPLOY_ENV_FILE}"
+fi
+if [[ "$(stat -c '%U:%G' "${DEPLOY_ENV_FILE}" 2>/dev/null)" != "root:${PROJECT_GROUP}" && "$(stat -c '%U:%G' "${DEPLOY_ENV_FILE}" 2>/dev/null)" != "root:root" ]]; then
+  chown root:"${PROJECT_GROUP}" "${DEPLOY_ENV_FILE}" 2>/dev/null || true
 fi
 
 # ---------------- 6/10 PostgreSQL: БД и роль (только если отсутствуют) ----------------
