@@ -1,12 +1,18 @@
 import uuid
+from urllib.parse import urlencode
 from datetime import date, timedelta
 from io import BytesIO
 
 import pytest
-from django.test import TestCase
+from django.core.exceptions import PermissionDenied
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from openpyxl import load_workbook
 
+from django.contrib.auth.models import AnonymousUser, User
+from accounts.models import (
+    ROLE_ADMIN, ROLE_ENGINEER, ROLE_OBSERVER, ROLE_SPECIALIST, assign_role,
+)
 from assessments.models import RiskAssessment, Workplace
 from dateutil.relativedelta import relativedelta
 from documents.models import Category, Document
@@ -169,7 +175,95 @@ def _assert_no_emoji(html):
             raise AssertionError(f"Найден эмодзи-символ U+{ord(ch):04X} в HTML")
 
 
+class ReportAccessPolicyTests(TestCase):
+    """Каждый маршрут закрыт на уровне представления, включая CBV и экспорты."""
+
+    allowed_roles = (ROLE_SPECIALIST, ROLE_ENGINEER, ROLE_ADMIN)
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.employee = _employee()
+        cls.users = {}
+        for role in (ROLE_SPECIALIST, ROLE_ENGINEER, ROLE_ADMIN, ROLE_OBSERVER):
+            user = User.objects.create_user(f"policy_{role}", password="test-only")
+            assign_role(user, role)
+            cls.users[role] = user
+        cls.no_role = User.objects.create_user("policy_no_role", password="test-only")
+        cls.admin = User.objects.create_superuser("policy_super", "super@example.com", "test-only")
+
+    def report_paths(self):
+        from django.urls import URLPattern
+        from reports.urls import urlpatterns
+
+        self.assertEqual(len(urlpatterns), 19)
+        paths = []
+        for entry in urlpatterns:
+            self.assertIsInstance(entry, URLPattern)
+            path = str(entry.pattern)
+            path = path.replace('<int:employee_pk>', str(self.employee.pk))
+            path = path.replace('<str:format>', 'xlsx')
+            paths.append('/reports/' + path)
+        return paths
+
+    def test_anonymous_redirected_for_every_route(self):
+        for path in self.report_paths():
+            with self.subTest(path=path):
+                response = self.client.get(path, HTTP_HOST='localhost')
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response['Location'], '/accounts/login/?' + urlencode({'next': path}))
+
+    def test_observer_and_unassigned_user_denied_for_every_route(self):
+        for user in (self.users[ROLE_OBSERVER], self.no_role):
+            self.client.force_login(user)
+            for path in self.report_paths():
+                with self.subTest(user=user.username, path=path):
+                    response = self.client.get(path, HTTP_HOST='localhost')
+                    self.assertEqual(response.status_code, 403)
+
+    def test_allowed_roles_and_superuser_pass_authorization(self):
+        users = [self.users[role] for role in self.allowed_roles] + [self.admin]
+        for user in users:
+            self.client.force_login(user)
+            for path in self.report_paths():
+                with self.subTest(user=user.username, path=path):
+                    response = self.client.get(path, HTTP_HOST='localhost')
+                    self.assertNotIn(response.status_code, (302, 403))
+
+    def test_check_order_keeps_filters_in_next_and_gates_class_views(self):
+        path = '/reports/training-plan/?format=pdf&horizon=3'
+        response = self.client.get(path, HTTP_HOST='localhost')
+        self.assertEqual(response['Location'], '/accounts/login/?' + urlencode({'next': path}))
+        self.client.force_login(self.users[ROLE_OBSERVER])
+        self.assertEqual(self.client.get(path).status_code, 403)
+        self.assertEqual(self.client.post('/reports/compliance/').status_code, 403)
+
+    def test_404_inside_report_not_bypassing_roles(self):
+        from reports.views import ComplianceReportView
+
+        request = RequestFactory().get('/reports/compliance/employee/999999/')
+        view = ComplianceReportView.as_view()
+        request.user = AnonymousUser()
+        response = view(request, employee_pk=999999)
+        self.assertEqual(response.status_code, 302)
+        request.user = self.users[ROLE_OBSERVER]
+        with self.assertRaises(PermissionDenied):
+            view(request, employee_pk=999999)
+
+    def test_navigation_hides_report_links_from_observer(self):
+        self.client.force_login(self.users[ROLE_OBSERVER])
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('href="/reports/', html)
+        self.client.force_login(self.users[ROLE_ENGINEER])
+        html = self.client.get('/').content.decode()
+        self.assertIn('href="/reports/"', html)
+        self.assertIn('href="/reports/compliance/"', html)
+
 class ReportsViewsTests(TestCase):
+    def setUp(self):
+        self.specialist = User.objects.create_user("report_spec", password="test-only")
+        assign_role(self.specialist, ROLE_SPECIALIST)
+        self.client.force_login(self.specialist)
+
     def test_reports_index(self):
         response = self.client.get(reverse("reports:reports_index"))
         self.assertEqual(response.status_code, 200)
@@ -295,6 +389,11 @@ class ReportsViewsTests(TestCase):
 
 
 class ReportsExportTests(TestCase):
+    def setUp(self):
+        self.specialist = User.objects.create_user("export_spec", password="test-only")
+        assign_role(self.specialist, ROLE_SPECIALIST)
+        self.client.force_login(self.specialist)
+
     def _export(self, name, *args, **kwargs):
         return self.client.get(reverse(f"reports:{name}", args=args, kwargs=kwargs))
 
@@ -746,6 +845,11 @@ class OrganizationSafetyInfoTests(TestCase):
 
 
 class TrainingPlanExportFiltersTests(TestCase):
+    def setUp(self):
+        self.specialist = User.objects.create_user("filtered_export_spec", password="test-only")
+        assign_role(self.specialist, ROLE_SPECIALIST)
+        self.client.force_login(self.specialist)
+
     def test_export_keeps_filters_in_filename(self):
         response = self.client.get(reverse("reports:training_plan_export"), {"format": "xlsx", "horizon": "3"})
         self.assertEqual(response.status_code, 200)

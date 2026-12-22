@@ -1,3 +1,4 @@
+{% load access_tags %}
 <nav class="main-nav" id="main-nav" aria-label="Главное меню" aria-hidden="false">
   <ul>
     <li><a href="{% url 'employees:employee_list' %}">Сотрудники</a></li>
@@ -9,9 +10,11 @@
     <li><a href="{% url 'documents:documents_list' %}">Документы</a></li>
     <li class="nav-divider" role="separator" aria-orientation="vertical"></li>
     <li><a href="{% url 'incidents:incident_list' %}">Инциденты</a></li>
-    <li class="nav-divider" role="separator" aria-orientation="vertical"></li>
-    <li><a href="{% url 'reports:reports_index' %}">Отчеты</a></li>
-    <li class="nav-divider" role="separator" aria-orientation="vertical"></li>
-    <li><a href="{% url 'reports:compliance_dashboard' %}">Соответствие</a></li>
+    {% if user|can_view_reports %}
+      <li class="nav-divider" role="separator" aria-orientation="vertical"></li>
+      <li><a href="{% url 'reports:reports_index' %}">Отчеты</a></li>
+      <li class="nav-divider" role="separator" aria-orientation="vertical"></li>
+      <li><a href="{% url 'reports:compliance_dashboard' %}">Соответствие</a></li>
+    {% endif %}
   </ul>
 </nav>

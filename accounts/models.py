@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import Group, Permission, User
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 
@@ -35,15 +35,26 @@ def get_role_groups():
 
 
 def assign_role(user, role):
-    """Назначает роль: добавляет в группу роли и снимает остальные ролевые группы."""
-    groups = get_role_groups()
-    for code, group in groups.items():
-        if code == role:
-            user.groups.add(group)
-        else:
-            user.groups.remove(group)
-    user.userprofile.role = role
-    user.userprofile.save(update_fields=['role'])
+    """Атомарно назначает роль в профиле и ролевых группах.
+
+    Профиль и группы должны меняться вместе. Пользователю без профиля он
+    создаётся; произвольная строка роли отклоняется, а не сохраняется в БД.
+    """
+    if role not in ROLE_GROUPS:
+        raise ValueError(f'Неизвестная роль: {role!r}')
+    with transaction.atomic():
+        groups = get_role_groups()
+        for code, group in groups.items():
+            if code == role:
+                user.groups.add(group)
+            else:
+                user.groups.remove(group)
+        profile, _ = UserProfile.objects.update_or_create(
+            user=user, defaults={'role': role}
+        )
+        # update_or_create creates a separate instance; keep the passed user's
+        # cached profile in sync so immediate role checks see the new role.
+        user.profile = profile
     return user
 
 

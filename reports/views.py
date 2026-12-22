@@ -6,10 +6,10 @@
 """
 
 from django.shortcuts import get_object_or_404, render
+from django.views import View
 
 from accounts.access import role_required
-from django.utils import timezone
-from django.views import View
+from accounts.models import ROLE_ADMIN, ROLE_ENGINEER, ROLE_SPECIALIST
 
 from employees.models import Employee
 
@@ -39,6 +39,9 @@ from .services import (
     get_training_plan,
 )
 
+REPORT_ROLES = (ROLE_SPECIALIST, ROLE_ENGINEER, ROLE_ADMIN)
+report_access = role_required(*REPORT_ROLES)
+
 __all__ = [
     'reports_index',
     'overdue_trainings_report',
@@ -63,72 +66,89 @@ __all__ = [
 ]
 
 
+@report_access
 def reports_index(request):
     """Главная страница центра отчётов со сводными показателями."""
     return render(request, 'reports/reports_index.html', get_reports_overview())
 
 
+@report_access
 def overdue_trainings_report(request):
     return render(request, 'reports/overdue_trainings.html', get_overdue_trainings())
 
 
+@report_access
 def export_overdue_trainings(request, format=None):
     return build_response(build_overdue_trainings_document(get_overdue_trainings()), format)
 
 
+@report_access
 def overdue_medical_checks_report(request):
     return render(request, 'reports/overdue_medical_checks.html', get_overdue_medical_checks())
 
 
+@report_access
 def export_overdue_medical_checks(request, format=None):
     return build_response(
         build_overdue_medical_checks_document(get_overdue_medical_checks()), format
     )
 
 
+@report_access
 def incident_statistics_report(request):
     return render(request, 'reports/incident_statistics.html', get_incident_statistics())
 
 
+@report_access
 def export_incident_statistics(request, format=None):
     return build_response(build_incident_statistics_document(get_incident_statistics()), format)
 
 
+@report_access
 def training_plan_report(request):
     """План-график обучения с фильтрами по программе, категории и горизонту."""
     return render(request, 'reports/training_plan.html', get_training_plan(request.GET))
 
 
+@report_access
 def export_training_plan_excel(request):
     """Экспорт плана обучения (по умолчанию XLSX; ``?format=pdf`` — PDF)."""
     plan = get_training_plan(request.GET)
     return build_response(build_training_plan_document(plan), request.GET.get('format'))
 
 
+@report_access
 def sout_report(request):
     return render(request, 'reports/sout_report.html', get_sout_report())
 
 
+@report_access
 def export_sout_report(request, format=None):
     return build_response(build_sout_document(get_sout_report()), format)
 
 
+@report_access
 def documents_report(request):
     return render(request, 'reports/documents_report.html', get_documents_report())
 
 
+@report_access
 def export_documents_report(request, format=None):
     return build_response(build_documents_document(get_documents_report()), format)
 
 
+@report_access
 def risks_report(request):
     return render(request, 'reports/risks_report.html', get_risks_report())
 
 
+@report_access
 def export_risks_report(request, format=None):
     return build_response(build_risks_document(get_risks_report()), format)
 
 
+
+@report_access
 class ComplianceDashboardView(View):
     """Сводная панель соответствия сотрудников требованиям."""
 
@@ -138,10 +158,13 @@ class ComplianceDashboardView(View):
         return render(request, self.template_name, get_compliance_dashboard())
 
 
+@report_access
 def export_compliance_dashboard(request, format=None):
     return build_response(build_compliance_dashboard_document(get_compliance_dashboard()), format)
 
 
+
+@report_access
 class ComplianceReportView(View):
     """Отчёт по соответствию конкретного сотрудника."""
 
@@ -154,6 +177,7 @@ class ComplianceReportView(View):
         return render(request, self.template_name, report)
 
 
+@report_access
 def export_compliance_employee(request, employee_pk, format=None):
     report = get_compliance_employee(employee_pk)
     if report is None:

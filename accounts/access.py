@@ -1,7 +1,9 @@
 from functools import wraps
+from urllib.parse import urlencode
 
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import redirect
+from django.http import HttpResponseRedirect
+from django.urls import reverse
 
 
 def _role_from_user(user):
@@ -26,6 +28,12 @@ def _role_from_user(user):
     return 'observer' if user.is_active else None
 
 
+def _redirect_to_login(request, login_url):
+    """Редирект на вход с безопасным ``next`` (GET-маршрут с параметрами)."""
+    target = request.get_full_path() if request.method == 'GET' else request.path
+    return HttpResponseRedirect(f"{login_url}?{urlencode({'next': target})}")
+
+
 def role_required(*allowed_roles, login_url='/accounts/login/'):
     """Декоратор доступа: только указанные роли (или суперпользователь).
 
@@ -33,6 +41,9 @@ def role_required(*allowed_roles, login_url='/accounts/login/'):
     в этом случае оборачиваем dispatch). Неавторизованный — на логин с
     ``next``; авторизованный без роли — 403 ``PermissionDenied``.
     """
+    if not allowed_roles:
+        raise ValueError('role_required needs at least one role')
+
     def decorator(view):
         if isinstance(view, type):
             # Class-based view: оборачиваем dispatch
@@ -40,7 +51,7 @@ def role_required(*allowed_roles, login_url='/accounts/login/'):
 
             def dispatched(self, request, *args, **kwargs):
                 if not request.user.is_authenticated:
-                    return redirect(f"{login_url}?next={request.path}")
+                    return _redirect_to_login(request, login_url)
                 if request.user.is_superuser:
                     return orig_dispatch(self, request, *args, **kwargs)
                 role = _role_from_user(request.user)
@@ -54,13 +65,14 @@ def role_required(*allowed_roles, login_url='/accounts/login/'):
         @wraps(view)
         def _wrapped(request, *args, **kwargs):
             if not request.user.is_authenticated:
-                return redirect(f"{login_url}?next={request.path}")
+                return _redirect_to_login(request, login_url)
             if request.user.is_superuser:
                 return view(request, *args, **kwargs)
             role = _role_from_user(request.user)
             if role in allowed_roles:
                 return view(request, *args, **kwargs)
             raise PermissionDenied('Недостаточно прав для этой страницы.')
+
         return _wrapped
     return decorator
 

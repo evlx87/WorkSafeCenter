@@ -48,9 +48,10 @@ class LoginRequiredMiddlewareTests(TestCase):
         response = self._get("/organization/")
         self.assertNotEqual(response.status_code, 302)
 
-    def test_reports_prefix_is_public(self):
+    def test_reports_prefix_requires_authentication(self):
         response = self._get("/reports/")
-        self.assertNotEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/accounts/login/?next=%2Freports%2F")
 
     def test_documents_prefix_is_public(self):
         response = self._get("/documents/")
