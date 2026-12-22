@@ -155,7 +155,9 @@ _install_if_missing python3 python3-venv python3-pip postgresql nginx git curl c
 # ---------------- 2/10 Пользователь ОС и каталоги ----------------
 if ! id "$PROJECT_USER" >/dev/null 2>&1; then
   groupadd --system "$PROJECT_GROUP" 2>/dev/null || true # гарантировать группу (для chown root:${PROJECT_GROUP} .env; useradd primary может быть users при USERGROUPS=no)
-  useradd --system --create-home --home-dir "/home/${PROJECT_USER}" --shell /usr/sbin/nologin "$PROJECT_USER"
+  # primary группа приложения = ${PROJECT_GROUP} (НЕ users): .env 640 root:${PROJECT_GROUP} читается процессом
+  # gunicorn/migrate ОТ ${PROJECT_USER} (шаг 7). Без --group --system даёт primary=users на Ubuntu → 640 root:wsc не читается wsc.
+  useradd --system --group "$PROJECT_GROUP" --create-home --home-dir "/home/${PROJECT_USER}" --shell /usr/sbin/nologin "$PROJECT_USER"
 fi
 mkdir -p "${DEPLOY_APP_DIR}" "${DEPLOY_LOG_DIR}" "${SECRETS_DIR}"
 chmod 755 "${DEPLOY_PROJECT_DIR}"
