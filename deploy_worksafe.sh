@@ -125,15 +125,43 @@ echo "== 3/10 Код проекта (git clone/pull) =="
 if [[ -d "${APP_DIR}/.git" ]]; then
   sudo -u "$PROJECT_USER" git -C "$APP_DIR" fetch origin "$REPO_BRANCH" 2>/dev/null || true
   sudo -u "$PROJECT_USER" git -C "$APP_DIR" checkout -q "$REPO_BRANCH" 2>/dev/null || true
-  # Сервер мог иметь локальные правки config/settings/production.py (HTTPS_READY-флаг руками),
-  # которые блокируют pull ('Your local changes would be overwritten by merge'). Правки production.py
-  # не теряются: HTTPS_ready управляется из .env (HTTPS_READY), production.py в git без серверных
-  # изменений после этого коммита; но чтобы pull не падал на ЛЮБОМ локальном мусоре в tracked-файлах
-  # (не только production.py) — делаем stash перед pull и НЕ дропаем его (stash остаётся в .git/logs
-  # как запись; при желании сервер восстановит). Это идемпотентно и не теряет данные.
+  # Обновление БЕЗ git-push/pull и БЕЗ пароля (когда push в сессии лежит / pull упирается в креды):
+  # сервер делает АНОНИМНЫЙ https-clone origin/main в /tmp/wsc-new (публичное чтение — без авторизации,
+  # доказано git ls-remote в этой сессии) и переносит ТОЛЬКО файлы кода поверх $APP_DIR (НЕ .git/.env/venv/
+  # staticfiles/db.sqlite3 — их не трогаем: ownership wsc, БД, окружение живы). Правило: clone ПОСЛЕ fetch
+  # (не до — иначе clone'ом можно привезти старый HEAD, когда push ещё не отдал коммиты; зонд ниже:
+  # git log -1 в clone должен совпасть с тем, что в origin/main по ls-remote — если нет, clone старый,
+  # не переносить). Это чинит и «git pull не удался» (креды) и «dubious ownership» (новый каталог /tmp,
+  # safe.directory не нужен — с .git существующего app не работаем), и pscp (Access denied — wsc без пароля).
+  # НЕ решение для «меню не поменялось», когда origin/main НЕ содержит коммит (push не прошёл): clone
+  # привезёт старый код — зонд перед cp отсекает это (если git log -1 клона = старый HEAD — не cp'ить,
+  # чинить push отдельным шагом/локальными файлами, не clone'ом).
+  CLONE_DIR="/tmp/wsc-new"
+  rm -rf "$CLONE_DIR"
+  if git clone --depth 1 --branch "$REPO_BRANCH" "https://github.com/evlx87/WorkSafeCenter.git" "$CLONE_DIR" >/dev/null 2>&1; then
+    CLONE_HEAD=$(git -C "$CLONE_DIR" log --oneline -1 2>/dev/null | awk '{print $1}' || echo "")
+    ORIGIN_HEAD=$(git ls-remote origin "$REPO_BRANCH" 2>/dev/null | awk '{print $1}' || echo "")
+    echo "[3/10 clone] clone HEAD=$CLONE_HEAD origin HEAD=$ORIGIN_HEAD"
+    if [ -n "$CLONE_HEAD" ] && [ "$CLONE_HEAD" = "$ORIGIN_HEAD" ]; then
+      # clone актуален (совпал с origin) — переносим только файлы кода меню/шаблона/команды (не .git/.env/venv/staticfiles/db):
+      cp -v "$CLONE_DIR/templates/base.html" "$APP_DIR/templates/base.html" 2>/dev/null || true
+      cp -v "$CLONE_DIR/static/css/layout.css" "$APP_DIR/static/css/layout.css" 2>/dev/null || true
+      cp -v "$CLONE_DIR/employees/management/commands/export_employee_template.py" "$APP_DIR/employees/management/commands/export_employee_template.py" 2>/dev/null || true
+      # владение — wsc (app-каталог wsc; cp от root пишет root — вернуть wsc, иначе staticfiles/collectstatic не запишет при chown wsc):
+      chown "$PROJECT_USER:$PROJECT_GROUP" "$APP_DIR/templates/base.html" "$APP_DIR/static/css/layout.css" "$APP_DIR/employees/management/commands/export_employee_template.py" 2>/dev/null || true
+      echo "[3/10 clone] файлы кода перенесены из клона (только 3 файла, .git/.env/venv/staticfiles/db.sqlite3 НЕ тронуты)"
+    else
+      echo "[3/10 clone] clone НЕ актуален (clone HEAD не совпал с origin: push ещё не отдал коммиты в origin) — файлы НЕ переносим (clone привёз бы старый код); чинить push отдельно, не clone'ом."
+    fi
+  else
+    echo "[3/10 clone] git clone не удался (сеть/репозиторий приватный?) — оставляем текущий код; шаги 4-10 на нём."
+  fi
+  # Локальные правки tracked-файлов (production.py HTTPS_READY руками и т.п.) не блокируют перенос файлов выше
+  # (cp поверх app НЕ идёт через git — stash не нужен для файлового переноса; stash оставляем для git pull ниже,
+  # который может пригодиться, когда push починится — тогда pull привезёт и обновит чисто):
   sudo -u "$PROJECT_USER" git -C "$APP_DIR" stash push -q -m "deploy-stash $(date -u +%FT%TZ)" -- 2>/dev/null || true
   sudo -u "$PROJECT_USER" git -C "$APP_DIR" pull -q origin "$REPO_BRANCH" 2>/dev/null || {
-    echo "ПРЕДУПРЕЖДЕНИЕ: git pull не удался (возможно, конфликт вне tracked-файлов или detached HEAD) — оставляем текущий код; шаги 4-10 продолжат на нём."
+    echo "ПРЕДУПРЕЖДЕНИЕ: git pull не удался (возможно, конфликт вне tracked-файлов или detached HEAD/креды) — оставляем текущий код; шаги 4-10 продолжат на нём (файлы кода могли приехать clone'ом выше, если clone был актуален)."
   }
   # ВАЖНЫЙ ПОРЯДОК: curl файла-команды (export_employee_template.py) ПОСЛЕ pull, НЕ ДО —
   # pull перезаписывает curl-версию старой из origin/main, если коммит ещё не в origin
@@ -148,6 +176,29 @@ if [[ -d "${APP_DIR}/.git" ]]; then
 else
   git clone --depth 1 --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
   chown -R "$PROJECT_USER:$PROJECT_GROUP" "$APP_DIR"
+fi
+
+echo "== 4.5/10 Тестовые данные (full_system_template.xlsx, генерируется на сервере КОМАНДОЙ, не pscp) =="
+# Команда export_employee_template в коде (шаг 3 / clone). Файл данных (3 сотрудника: Иванов —
+# is_safety_specialist→автоназначение, Петров — член комиссии, Сидорова — декрет; программа
+# «Охрана труда для руководителей и специалистов» SAFETY 40ч/36мес ровно как setup_training_data;
+# 2 обучения: Протокол 2025-03-10, Удостоверение 2025-04-12) создаётся КОМАНДОЙ в cwd (APP_DIR),
+# НЕ pscp (wsc без пароля — Access denied), НЕ git-файл (.gitignore: *.xlsx), НЕ /tmp (import ищет
+# файл в cwd — /tmp давал «0 новых» при пустом пути, а не при пустом файле: серверный лог «0/0» был
+# и у старой команды с пустой шапкой, и у пустого пути — зонд ниже отличает: «с тестовыми данными»).
+# Защита от обеих причин «0 сотрудников»: (1) команда старая (нет «с тестовыми данными» в выводе) —
+# НЕ импортировать, чинить push/клон с актуальным HEAD (зонд шага 3: clone HEAD == origin HEAD),
+# НЕ файл вручную; (2) путь не cwd — импортировать С ПУТЁМ ИЗ APP_DIR (`manage.py import_employee_data full_system_template.xlsx`
+# при cwd=APP_DIR, не /tmp/full_system_template.xlsx — /tmp не существует файла, команда врёт «Файл загружен»:
+# os.path.exists проверяет переданный путь, а файл лежит в APP_DIR; «Файл загружен» в логе сервера при 0 сотрудников
+# = путь неверный ИЛИ файл пустой шапкой — зонд шага 4.5 + зонд пути различает: ls -la full_system_template.xlsx в cwd).
+if [[ -x "${VENV_DIR}/bin/python" ]] && [[ -f "${APP_DIR}/manage.py" ]]; then
+  cd "$APP_DIR"
+  if sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py export_employee_template 2>/dev/null | grep -q "с тестовыми данными"; then
+    echo "✅ [4.5] Тестовый файл данных создан: ${APP_DIR}/full_system_template.xlsx (команда новая, данные внутри: 3 сотрудника/2 обучения/автоназначение; имя программы как в setup_training_data — b5bd34f синхронизировал export↔setup↔import)"
+  else
+    echo "⚠️ [4.5] export_employee_template на сервере СТАРАЯ (вывод без «с тестовыми данными») — файл пустая шапка, импорт даст 0 сотрудников и 0 обучений (имя программы тоже старое — «не найдена в справочнике»). НЕ импортировать и НЕ «проверять данные в БД» по этому файлу. Источники: коммиты b5bd34f (имя программы) + 160454c/589ec97 (данные/маркер) — приедут, когда push из Windows-сессии отдаст origin (clone-зонд шага 3 отсёк бы перенос старой команды: если clone переносили, зонд «clone HEAD==origin» не совпал бы — файлы НЕ переносились, команда осталась старой до push)."
+  fi
 fi
 
 echo "== 4/10 Виртуальное окружение и зависимости =="
