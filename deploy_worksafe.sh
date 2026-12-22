@@ -293,22 +293,28 @@ _run_psql() {
   runuser -u postgres -- psql -v ON_ERROR_STOP=1 "$@"
 }
 if ! _run_psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = '${PG_USER}'" | grep -q 1; then
+  # Пароль — строковый литерал (:'db_pass' корректно: psql квотирует значение как SQL-строку, не имя).
+  # Имя роли — идентификатор (не строка): :db_user bare (без :'...'); значение из -v подставляется как есть.
   _run_psql -v db_user="${PG_USER}" -v db_pass="$(grep '^DB_PASSWORD=' "${DEPLOY_ENV_FILE}" | cut -d= -f2-)" <<'SQL'
-\set db_user :'db_user'
+\set db_user :db_user
 \set db_pass :'db_pass'
 CREATE USER :db_user WITH PASSWORD :'db_pass';
 SQL
 fi
 if ! _run_psql -tAc "SELECT 1 FROM pg_database WHERE datname = '${PG_DB}'" | grep -q 1; then
   _run_psql -v db_name="${PG_DB}" -v db_user="${PG_USER}" <<'SQL'
-\set db_name :'db_name'
-\set db_user :'db_user'
+\set db_name :db_name
+\set db_user :db_user
 CREATE DATABASE :db_name OWNER :db_user;
 SQL
 else
+  # Идентификаторы (имя БД/роли) — НЕ строковые литералы: :db_name/:db_user как bare psql-var,
+  # значение подставляется как есть (без :'...' — :'var' превращает в 'строку', а 'worksafecenter' в
+  # ALTER DATABASE 'worksafecenter' — syntax error at or near ''worksafecenter'', как в логе 13:56).
+  # -v передаёт значение, bash heredoc 'SQL' НЕ интерполирует — никакой ручной квоты имени.
   _run_psql -v db_name="${PG_DB}" -v db_user="${PG_USER}" <<'SQL'
-\set db_name :'db_name'
-\set db_user :'db_user'
+\set db_name :db_name
+\set db_user :db_user
 ALTER DATABASE :db_name OWNER TO :db_user;
 SQL
 fi
