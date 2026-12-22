@@ -40,7 +40,6 @@
       <label for="{{ form.document_scan.id_for_label }}">Скан документа (журнал, протокол)</label>
       {{ form.document_scan }}
       {% if form.document_scan.errors %}<div class="field-errors" role="alert">{{ form.document_scan.errors }}</div>{% endif %}
-      {% if form.instance.document_scan %}<p class="field-hint">Текущий файл: <a href="{{ form.instance.document_scan.url }}" target="_blank" rel="noopener">Просмотр</a></p>{% endif %}
     </div>
 
     <div class="form-group">

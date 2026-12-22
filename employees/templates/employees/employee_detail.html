@@ -196,7 +196,7 @@
       </td>
       <td>
         {% if training.document_scan %}
-          <a href="{{ training.document_scan.url }}" target="_blank" class="button button-secondary button-small" rel="noopener">Скачать PDF</a>
+          <a href="{% url 'accounts:download_file' 'training' training.pk %}" class="button button-secondary button-small" rel="noopener">Скачать файл</a>
         {% else %}
           <span class="cell-muted">Нет файла</span>
         {% endif %}
@@ -245,7 +245,7 @@
         <td>{{ doc.document_number|default:"—" }}</td>
         <td>
           {% if doc.document_scan %}
-            <a href="{{ doc.document_scan.url }}" target="_blank" class="button button-secondary button-small" rel="noopener">Скачать</a>
+            <a href="{% url 'accounts:download_file' 'training' doc.pk %}" class="button button-secondary button-small" rel="noopener">Скачать файл</a>
           {% else %}
             <span class="cell-muted">Нет файла</span>
           {% endif %}

@@ -1,5 +1,14 @@
 default:
-  image: python:3.15
+  image: python:3.12
   script:
-    - pip install -r requirements.txt
-    - python manage.py test
+    - pip install --upgrade pip -q
+    - pip install -r requirements-dev.txt
+    - python -m pytest -o addopts='' -q --disable-warnings
+  variables:
+    # Тесты принудительно SQLite :memory: (conftest.py) — Postgres-тестовая БД не создаётся.
+    DB_ENGINE: django.db.backends.sqlite3
+    DB_NAME: ":memory:"
+
+# Честно: реальный GitLab CI в этой сессии не запускался; пайплайн приведён к рабочему минимуму
+# (образ Python 3.12+, dev-зависимости, pytest вместо `manage.py test`, пустые addopts для счёта).
+# Django 6.0.5 / Python ≥3.12; образ 3.15 в исходном файле не существует в Docker Hub — не использовать.

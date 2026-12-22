@@ -83,7 +83,7 @@
         </td>
         <td>
           {% if doc.file %}
-            <a href="{{ doc.file.url }}" target="_blank" class="button button-secondary button-small" rel="noopener">Файл</a>
+            <a href="{% url 'accounts:download_file' 'document' doc.pk %}" class="button button-secondary button-small" rel="noopener">Скачать файл</a>
           {% elif doc.external_link %}
             <a href="{{ doc.external_link }}" target="_blank" class="button button-secondary button-small" rel="noopener">Ссылка</a>
           {% else %}

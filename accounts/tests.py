@@ -33,7 +33,8 @@ class LoginRequiredMiddlewareTests(TestCase):
 
     def test_media_prefix_is_public(self):
         response = self._get("/media/nonexistent.pdf")
-        self.assertNotEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/?next=", response["Location"])
 
     def test_accounts_login_is_public(self):
         response = self._get("/accounts/login/")
@@ -82,4 +83,3 @@ class LoginRequiredMiddlewareTests(TestCase):
         response = self._get("/")
         self.assertEqual(response.status_code, 302)
         self.assertIn("/accounts/login/?next=/", response["Location"])
-

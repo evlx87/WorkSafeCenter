@@ -16,7 +16,6 @@ class LoginRequiredMiddleware:
         excluded_prefixes = (
             "/admin/",
             "/static/",
-            "/media/",
             "/accounts/",
             "/organization/",
             "/reports/",

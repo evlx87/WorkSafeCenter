@@ -1,5 +1,7 @@
 from django import forms
 
+from accounts.widgets import SafeClearableFileInput
+
 from .models import Document
 
 
@@ -16,6 +18,7 @@ class DocumentForm(forms.ModelForm):
             'employee'
         ]
         widgets = {
+            'file': SafeClearableFileInput(),
             'end_date': forms.DateInput(attrs={'type': 'date'}),
         }
 

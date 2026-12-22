@@ -1,5 +1,7 @@
 from django import forms
 
+from accounts.widgets import SafeClearableFileInput
+
 from .models import TrainingProgram, Training, TrainingCenter, Internship, InstructionType, Instruction
 from .validators import validate_pdf_or_image
 
@@ -88,7 +90,9 @@ class TrainingForm(forms.ModelForm):
         required=False,
         help_text="Разрешены только файлы в формате .pdf, .jpg, .png (макс. 10 МБ)",
         label="Скан документа",
-        validators=[validate_pdf_or_image])
+        validators=[validate_pdf_or_image],
+        widget=SafeClearableFileInput(),
+    )
 
     class Meta:
         model = Training
@@ -180,7 +184,8 @@ class InternshipForm(forms.ModelForm):
     document_scan = forms.FileField(
         required=False,
         help_text="Скан документа о прохождении стажировки",
-        validators=[validate_pdf_or_image]
+        validators=[validate_pdf_or_image],
+        widget=SafeClearableFileInput(),
     )
 
     class Meta:
