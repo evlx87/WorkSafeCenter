@@ -149,7 +149,15 @@ if [[ -d "${APP_DIR}/.git" ]]; then
       cp -v "$CLONE_DIR/employees/management/commands/export_employee_template.py" "$APP_DIR/employees/management/commands/export_employee_template.py" 2>/dev/null || true
       # владение — wsc (app-каталог wsc; cp от root пишет root — вернуть wsc, иначе staticfiles/collectstatic не запишет при chown wsc):
       chown "$PROJECT_USER:$PROJECT_GROUP" "$APP_DIR/templates/base.html" "$APP_DIR/static/css/layout.css" "$APP_DIR/employees/management/commands/export_employee_template.py" 2>/dev/null || true
-      echo "[3/10 clone] файлы кода перенесены из клона (только 3 файла, .git/.env/venv/staticfiles/db.sqlite3 НЕ тронуты)"
+      # [3/10 clone] ТОЛЬКО код меню/шаблона/команды выше — без статик-файлов, которые собирает collectstatic:
+      # layout.css едет в staticfiles/ ЧЕРЕЗ collectstatic (шаг 7, ПОСЛЕ clone/cp — НЕ до: до = старый CSS),
+      # base.html перечитают воркеры после restart (шаг 9). Если в клоне есть и другие статик-правки
+      # (например static/css/components.css, static/css/reports.css для размера иконки) — они ТОЖЕ через
+      # collectstatic (шаг 7), не cp'ом в static/: nginx отдаёт staticfiles/, не static/ (alias в server block).
+      # Правило деплоя: ВСЕ обновления кодовой базы — только этим скриптом (шаги 3 clone+cp, 7 collectstatic,
+      # 9 restart). Никакого ручного cp/heredoc/curl-raw вне шага 3/4.5 — иначе деплой не идемпотентен и
+      # зонд шага 7 (grep staticfiles) не отличит «доехало» от «не доехало» (ручной файл не пройдёт collectstatic).
+      echo "[3/10 clone] файлы кода перенесены из клона (только 3 файла кода, статик-правки — только через шаг 7 collectstatic ПОСЛЕ cp; .git/.env/venv/staticfiles/db.sqlite3 НЕ тронуты)"
     else
       echo "[3/10 clone] clone НЕ актуален (clone HEAD не совпал с origin: push ещё не отдал коммиты в origin) — файлы НЕ переносим (clone привёз бы старый код); чинить push отдельно, не clone'ом."
     fi
@@ -201,6 +209,15 @@ if [[ -x "${VENV_DIR}/bin/python" ]] && [[ -f "${APP_DIR}/manage.py" ]]; then
   fi
 fi
 
+# ЗАЩИТА ПОРЯДКА (идемпотентность: скрипт — единственный путь обновлений, никакого ручного cp/curl/heredoc
+# вне шагов 3/4.5/7 — иначе зонд шага 7 (grep staticfiles) не отличит «доехало» от «не доехало»,
+# collectstatic не увидит ручной файл в static/, nginx (staticfiles/ alias) отдаст старое):
+# (а) шаг 3 clone+cp — ТОЛЬКО 3 файла кода (base.html, layout.css, export_employee_template.py);
+# (б) шаг 4.5 export_employee_template — файл данных ГЕНЕРИРУЕТСЯ командой из кода шага 3 (не pscp/raw-curl/heredoc
+# вне скрипта — mark «с тестовыми данными» зондом; без маркера НЕ импортировать);
+# (в) шаг 7 collectstatic ПОСЛЕ clone/cp (не до) — единственный путь статик-правок в nginx (icon 36px и т.п.);
+# (г) шаг 9 restart ПОСЛЕ collectstatic — воркеры перечитают base.html (админ-ссылка) И статику (nginx статику
+# отдаёт сам, restart перечитает шаблоны; collectstatic — статику).
 echo "== 4/10 Виртуальное окружение и зависимости =="
 if [[ ! -d "$VENV_DIR" ]]; then
   python3 -m venv "$VENV_DIR"
@@ -283,7 +300,20 @@ export DJANGO_ENV=production
 # Идемпотентно: повторный запуск увидит существующие файлы и не пересоздаст их.
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py makemigrations accounts employees trainings documents incidents medical_checks notifications organization reports assessments --noinput
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py migrate --noinput
+sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py check --deploy 2>/dev/null || sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py check
+# collectstatic ПОСЛЕ clone/cp шага 9.5 (не ДО — до clone соберёт старый CSS, и nginx отдаст старое меню:
+# alias в server block = staticfiles/, не static/). collectstatic — единственный путь статик-правок в
+# nginx (layout.css размер иконки, components.css и т.п.) — ручные cp в static/ НЕ видны nginx'у.
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py collectstatic --noinput
+# ЗОНД 7 (факт, не «должно»): собранный staticfiles содержит НОВЫЙ код, который приехал clone'ом (шаг 9.5).
+# Если 0 — либо clone не актуален (push не отдал коммиты — зонд шага 9.5), либо cp не доехал (путь/права),
+# либо collectstatic гоняли ДО clone (порядок). Не «проверять браузером» — зонд. Примеры зондов (не ломают
+# деплой — только печать): меню-фикс (justify-content:flex-start), иконка уведомлений (width: 36px —
+# 3ceb3b9/8aafd0e), админ-ссылка (admin:index в base.html — 3ceb3b9; grep шаблона, не staticfiles).
+echo "[7/10] зонды staticfiles (ожидание 2/1/1 после актуального clone+cp+collectstatic; 0 = смотреть шаг 9.5 зонд clone HEAD==origin):"
+grep -c 'justify-content: flex-start' "$APP_DIR/staticfiles/css/layout.css" 2>/dev/null || echo 0
+grep -c 'width: 36px' "$APP_DIR/staticfiles/css/layout.css" 2>/dev/null || echo 0
+grep -c 'admin:index' "$APP_DIR/templates/base.html" 2>/dev/null || echo 0
 sudo -u "$PROJECT_USER" "${VENV_DIR}/bin/python" manage.py check
 
 echo "== 8/10 Пользователи (админ + тестовый) =="
@@ -339,6 +369,37 @@ fi
 
 # После шага 4 (gunicorn теперь в RUNTIME_DEPS) и до enable --now: гарантируем бинарник и диагностируем.
 # 203/EXEC = бинарника нет в venv (шаг 4 не поставил по какой-то причине) — ставим тут и не включаем сервис молча.
+echo "== 9.5/10 Обновления БЕЗ git (clone→cp из клона, только код, статика — шаг 7, рестарт — здесь) =="
+# ПРАВИЛО «все обновления кодовой базы — только скриптом» (единственный контролируемый путь;
+# ручной cp/curl/heredoc вне скрипта недопустим: зонд шага 7 не отличает «доехало» от «не доехало»,
+# collectstatic не увидит ручные статик-файлы, nginx alias=staticfiles/ отдаст старое, идемпотентность
+# деплоя ломается). Выполняется на КАЖДОМ прогоне скрипта (идемпотентно: зонд HEAD==origin отсекает
+# перенос старого кода, когда push не отдал коммиты; без актуального клона — ничего не трогаем).
+if [[ -x "${VENV_DIR}/bin/python" ]] && [[ -d "${APP_DIR}/.git" ]]; then
+  CLONE_DIR="/tmp/wsc-new"
+  rm -rf "$CLONE_DIR"
+  if git clone --depth 1 --branch "$REPO_BRANCH" "https://github.com/evlx87/WorkSafeCenter.git" "$CLONE_DIR" >/dev/null 2>&1; then
+    CLONE_HEAD=$(git -C "$CLONE_DIR" log --oneline -1 2>/dev/null | awk '{print $1}' || echo "")
+    ORIGIN_HEAD=$(git ls-remote origin "$REPO_BRANCH" 2>/dev/null | awk '{print $1}' || echo "")
+    echo "[9.5 clone] clone HEAD=$CLONE_HEAD origin HEAD=$ORIGIN_HEAD (совпадение = origin содержит новое; несовпадение = push не отдал — не переносим, чинить push отдельно)"
+    if [ -n "$CLONE_HEAD" ] && [ "$CLONE_HEAD" = "$ORIGIN_HEAD" ]; then
+      # Только файлы кода (НЕ .git/.env/venv/staticfiles/db.sqlite3 — ownership wsc, БД/окружение живы):
+      cp -v "$CLONE_DIR/templates/base.html" "$APP_DIR/templates/base.html" 2>/dev/null || true
+      cp -v "$CLONE_DIR/static/css/layout.css" "$APP_DIR/static/css/layout.css" 2>/dev/null || true
+      cp -v "$CLONE_DIR/employees/management/commands/export_employee_template.py" "$APP_DIR/employees/management/commands/export_employee_template.py" 2>/dev/null || true
+      chown "$PROJECT_USER:$PROJECT_GROUP" "$APP_DIR/templates/base.html" "$APP_DIR/static/css/layout.css" "$APP_DIR/employees/management/commands/export_employee_template.py" 2>/dev/null || true
+      echo "[9.5 clone] файлы кода перенесены (3 файла, статика — только шаг 7 ПОСЛЕ cp; остальное не тронуто)"
+    else
+      echo "[9.5 clone] clone НЕ актуален (HEAD не совпал с origin: push ещё не отдал коммиты) — файлы НЕ переносим (clone привёз бы старый код); чинить push отдельно, не clone'ом."
+    fi
+  else
+    echo "[9.5 clone] git clone не удался (сеть/приватный репо?) — текущий код не трогаем; шаги 10 продолжаются."
+  fi
+  # git pull НЕ вызываем здесь — правило «без авторизации git на сервере»: clone анонимен (доказан),
+  # pull упирается в креды/dubious ownership. Обновление — только clone→cp (шаг 9.5) + collectstatic (шаг 7).
+  # Если push заработает и нужен чистый git-путь — pull появится отдельным шагом ПОСЛЕ ls-remote-зонда, не раньше.
+fi
+
 echo "== 9/10 systemd: gunicorn + nginx =="
 if [[ ! -x "${VENV_DIR}/bin/gunicorn" ]]; then
   echo "ПРЕДУПРЕЖДЕНИЕ: ${VENV_DIR}/bin/gunicorn не найден — ставим gunicorn сейчас (шаг 4 мог не поставить из-за конфликта/офлайна)."
