@@ -193,6 +193,34 @@
   font-size: 1.2rem;
 }
 
+/* Иконка уведомлений в шапке — компактный размер (SVG колокольчик не раздувает высоту строки и не наезжает на кнопки) */
+.header-actions .icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  color: #ecf0f1;
+  transition: background-color 0.2s, color 0.2s;
+}
+.header-actions .icon-link:hover,
+.header-actions .icon-link:focus {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  text-decoration: none;
+}
+.header-actions .icon-link svg.icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+}
+
 /* ========================================
    LAYOUT
    ======================================== */
