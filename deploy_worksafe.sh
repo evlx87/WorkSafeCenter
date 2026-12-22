@@ -176,22 +176,32 @@ else
     die "в ${DEPLOY_APP_DIR} есть незакоммиченные правки tracked-файлов — остановитесь и решите их вручную (reset/stash не делаем)"
   fi
   sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" fetch origin "$REPO_BRANCH" || die "git fetch origin ${REPO_BRANCH} не удался (сеть/репозиторий)"
-  # Текущая ветка и remote: без detached HEAD переносим весь код до origin/<branch>.
+  # Источник истины после fetch — origin/<branch> уже в локальном репозитории сервера
+  # (не зависит от сети ls-remote в момент прогона: пуш мог отдать коммиты, а ls-remote ещё пуст).
+  FETCHED_HEAD=$(sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" rev-parse "origin/${REPO_BRANCH}" 2>/dev/null || echo "")
+  if [[ -z "$FETCHED_HEAD" ]]; then
+    die "origin/${REPO_BRANCH} не получен fetch'ем — перенос кода невозможен (push не отдал коммиты в origin или сеть)"
+  fi
+  # Актуальный клон (если есть) подтверждает, что HEAD актуален, но НЕ является источником истины:
+  # даже если ls-remote пуст/не совпал, переносим код, когда fetch принёс origin/<branch>.
+  # Клон используется только как быстрый источник файлов при первом clone; здесь git-обновление уже сделано fetch'ем.
+  # Текущая ветка и remote: без detached HEAD переносим весь код до FETCHED_HEAD.
   CURRENT_BRANCH=$(sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
-  REMOTE_REF="origin/${REPO_BRANCH}"
+  REMOTE_REF="$FETCHED_HEAD"
   if [[ "$CURRENT_BRANCH" == "$REPO_BRANCH" ]]; then
     # fast-forward, если возможно; иначе полный сброс tracked-файлов до origin (после проверки чистоты выше).
     if ! sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" merge --ff-only "$REMOTE_REF" 2>/dev/null; then
-      sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" reset --hard "$REMOTE_REF"
+      sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" reset --hard "$REMOTE_REF" >/dev/null
     fi
   else
     sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" checkout -q "$REPO_BRANCH" 2>/dev/null || \
       sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" reset --hard "$REMOTE_REF"
   fi
 fi
-# Фактический SHA — в лог (без секретов); сверка с origin — зонд, не «должно».
+# Фактический SHA — в лог (без секретов); сверка с origin — зонд, не «должно» (ls-remote может молчать при сетевом сбое).
 DEPLOY_SHA=$(sudo -u "$PROJECT_USER" git -C "${DEPLOY_APP_DIR}" rev-parse HEAD 2>/dev/null || echo "неизвестно")
-ORIGIN_SHA=$(git ls-remote origin "$REPO_BRANCH" 2>/dev/null | awk '{print $1}' || echo "неизвестно")
+# ls-remote как зонд, но не источник решения: origin уже получен fetch'ем выше (иначе die).
+ORIGIN_SHA=$(git ls-remote origin "$REPO_BRANCH" 2>/dev/null | awk '{print $1}' || echo "неизвестно (ls-remote молчал; fetch-зонд выше был источником)")
 log "код: HEAD=${DEPLOY_SHA} origin/${REPO_BRANCH}=${ORIGIN_SHA}"
 
 # ---------------- 4/10 Виртуальное окружение и зависимости ----------------
