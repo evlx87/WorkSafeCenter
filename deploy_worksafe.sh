@@ -239,7 +239,24 @@ if [[ ! -f "${DEPLOY_ENV_FILE}" ]]; then
   # Значения не логируем; в лог только факт и путь.
   log ".env создан: ${DEPLOY_ENV_FILE} (root:root 600); секреты только в файле"
 else
-  log ".env уже существует — не перезаписываем: ${DEPLOY_ENV_FILE}"
+  # Повторный запуск: .env существует — синхронизируем производные от --server-name
+  # строки (ALLOWED_HOSTS/CSRF_TRUSTED_ORIGINS) БЕЗ изменения ключей/паролей.
+  # Иначе старый .env с ALLOWED_HOSTS=localhost после первого запуска без --server-name
+  # даёт DisallowedHost (400/500-ish в браузере) на IP, пока .env не пересоздан.
+  _env_tmp="$(mktemp)"
+  chmod 600 "${_env_tmp}"
+  # переписываем ALLOWED_HOSTS и CSRF_TRUSTED_ORIGINS, остальные строки — как есть (значения не печатаем)
+  sed -e "s|^ALLOWED_HOSTS=.*|ALLOWED_HOSTS=${SERVER_NAME},127.0.0.1,localhost|" \
+      -e "s|^CSRF_TRUSTED_ORIGINS=.*|CSRF_TRUSTED_ORIGINS=http://${SERVER_NAME},http://localhost,http://127.0.0.1|" \
+      "${DEPLOY_ENV_FILE}" > "${_env_tmp}" || { rm -f "${_env_tmp}"; die "не удалось синхронизировать ALLOWED_HOSTS в .env"; }
+  if ! grep -q "^ALLOWED_HOSTS=" "${_env_tmp}" 2>/dev/null; then
+    printf 'ALLOWED_HOSTS=%s,127.0.0.1,localhost\n' "$SERVER_NAME" >> "${_env_tmp}"
+  fi
+  if ! grep -q "^CSRF_TRUSTED_ORIGINS=" "${_env_tmp}" 2>/dev/null; then
+    printf 'CSRF_TRUSTED_ORIGINS=http://%s,http://localhost,http://127.0.0.1\n' "$SERVER_NAME" >> "${_env_tmp}"
+  fi
+  mv "${_env_tmp}" "${DEPLOY_ENV_FILE}"
+  log ".env уже существовал — синхронизированы ALLOWED_HOSTS/CSRF_TRUSTED_ORIGINS из --server-name (пароли/ключи не тронуты)"
 fi
 # Критичные ключи/права — проверяем, значения не печатаем.
 for var in DJANGO_SECRET_KEY FIELD_ENCRYPTION_KEY DB_PASSWORD; do
