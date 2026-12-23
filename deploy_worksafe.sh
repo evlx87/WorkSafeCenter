@@ -515,6 +515,11 @@ fi
 cat > "${DEPLOY_NGINX_CONF}" <<EOF
 server {
     listen 80;
+    # IPv6-слушатель: без него http://localhost через ::1 попадал в дефолтный сайт Ubuntu
+    # (sites-enabled/default: listen [::]:80 default_server, root /var/www/html) → 404 на
+    # /accounts/login/ по IPv6 (факт прогона ebf0ac5: health localhost=404 при server=200).
+    # Точное server_name-совпадение нашего блока приоритетнее default_server.
+    listen [::]:80;
     server_name ${SERVER_NAME} 127.0.0.1 localhost;
 
     client_max_body_size 20M;
@@ -544,7 +549,10 @@ if ! systemctl is-active --quiet nginx; then
 fi
 
 # ---------------- Health-проверка (без секретов в выводе) ----------------
-_LOCAL_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost/accounts/login/ 2>/dev/null || echo "000")
+# 127.0.0.1 вместо localhost: curl резолвит localhost в ::1 первым, и до добавления listen [::]:80
+# зонд бил в дефолтный сайт Ubuntu (404) — "localhost=404 при server=200" (факт прогона ebf0ac5).
+# 127.0.0.1 — детерминированный IPv4-вердикт; localhost-резолв на вердикт больше не влияет.
+_LOCAL_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1/accounts/login/ 2>/dev/null || echo "000")
 # vmnet8 — интерфейс старой тестовой ВМ (отладочные прогоны); на реальной машине его НЕТ:
 # ip завершается ошибкой, pipefail+set -e роняли скрипт до fallback строкой ниже — || true
 # делает зонд best-effort (факт: прогон 9ceacf3 — "сбой на строке 548" дважды (subshell+main
@@ -554,7 +562,7 @@ _REAL_IP=$(ip -4 addr show vmnet8 2>/dev/null | awk '/inet /{print $2}' | cut -d
 _IP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://${_REAL_IP}/accounts/login/" 2>/dev/null || echo "000")
 log "health: localhost=${_LOCAL_STATUS} server=${_IP_STATUS} (ожидание 200/302, не 400/404/500/502/000)"
 # /media/ не должен отдавать содержимое файла (маршрута нет: 404/302, но не 200 файла).
-_MEDIA_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost/media/nonexistent.pdf 2>/dev/null || echo "000")
+_MEDIA_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1/media/nonexistent.pdf 2>/dev/null || echo "000")
 log "health: /media/nonexistent.pdf → ${_MEDIA_STATUS} (ожидание НЕ 200 с содержимым)"
 if [[ "${_LOCAL_STATUS}" =~ ^(400|404|500|502|000)$ ]] || [[ "${_IP_STATUS}" =~ ^(400|404|500|502|000)$ ]]; then
   die "health-проверка не прошла: localhost=${_LOCAL_STATUS} server=${_IP_STATUS}"
