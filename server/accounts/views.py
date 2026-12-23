@@ -11,7 +11,7 @@ logger = logging.getLogger('accounts.login')
 
 
 def _csrf_failure_detail(request, form):
-    """Точный текст отказа CSRF из 403-ответа (при DEBUG_LOGIN Django отдаёт его в теле).
+    """Безопасный признак причины отказа CSRF для собственного журнала.
 
     Возвращаем строку для [login_audit] detail= без токена/пароля: только признак (CSRF token
     missing/incorrect | Origin … is not in CSRF_TRUSTED_ORIGINS | Referer checking failed | …).
@@ -61,12 +61,11 @@ def _login_audit(request, form, user, phase, detail=''):
 
 
 def login_view(request):
-    """Вход с 2FA-файлом-ключом. CSRF работает стандартно (не отключаем — @csrf_exempt дыра).
-    Диагностика 403: все причины (cookie не сохранился, Origin не в CSRF_TRUSTED_ORIGINS,
-    Referer не совпал, токен формы пуст) логируются [login_audit] в logs/deploy_login.log
-    (уровень INFO, пишется всегда на проде — не DEBUG, чтобы не залить журнал). При DEBUG_LOGIN
-    (production.py) Django отдаёт 403-тело с точным текстом (origin not trusted / token missing);
-    сам вход при этом не меняем — только видимость причины в браузере и в [login_audit]."""
+    """Вход с паролем и необязательным персональным файлом-ключом.
+
+    CSRF-защита остаётся включённой. Технические сведения об отказе не
+    возвращаются в HTTP-ответе; журнал ведётся без пароля и содержимого ключа.
+    """
     if request.method == 'POST':
         form = LoginForm(request.POST, request.FILES)
         if form.is_valid():

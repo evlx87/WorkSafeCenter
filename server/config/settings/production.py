@@ -1,79 +1,123 @@
 """
 Production settings
 """
-import os
+import logging
+from pathlib import Path
 
-from .base import *
+from cryptography.fernet import Fernet
+from django.core.exceptions import ImproperlyConfigured
 
+from .base import *  # noqa: F403
+from .base import env_bool, env_list
+
+# Отладка в production всегда выключена, независимо от DEBUG и DEBUG_LOGIN.
 DEBUG = False
-# DEBUG-вход для диагностики входа (в т.ч. CSRF 403). НЕ включать на публичном сервере:
-# при DEBUG=True Django отдаёт 403-страницу с техническим текстом и не отключает другие проверки.
-# Переключатель — env DEBUG_LOGIN (по умолчанию выключен): отдельно от DEBUG, чтобы не раскрывать
-# отладочные страницы наружу, но получить детали CSRF-отказа в [login_audit] и в 403-теле.
-# Запуск на пилоте (VMnet8, IP известен только сети) — допустим: DEBUG_LOGIN=true в .env + restart.
-DEBUG_LOGIN = os.getenv('DEBUG_LOGIN', 'False').lower() in ('true', '1', 't')
-if DEBUG_LOGIN and not DEBUG:
-    # CSRF-токен в 403-ответе виден только при DEBUG=True — нам нужен текст «Origin checking
-    # failed … is not in CSRF_TRUSTED_ORIGINS» / «CSRF token missing» на странице при повторном
-    # POST из браузера (то, чего не хватает между 403 и [login_audit]: audit пишет что пришло,
-    # DEBUG-тело — что именно не прошло). Включаем DEBUG целиком ровно на время пилота:
-    DEBUG = True
-    os.environ['DEBUG'] = 'True'
-# Настройка для корректной работы HTTPS за reverse proxy
+
+# HTTPS_READY включается только после настройки TLS перед приложением.
+_https_ready = env_bool('HTTPS_READY', False)
+
+# Gunicorn слушает только localhost; nginx перезаписывает этот заголовок.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-# Для Nginx добавьте в location блок:
-# proxy_set_header X-Forwarded-Proto $scheme;
-# proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 
-# Переключатель «реальный HTTPS есть» (после DNS+certbot). До него nginx на 80 отдаёт scheme=http,
-# и cookie-флаги Secure (CSRF_COOKIE_SECURE/SESSION_COOKIE_SECURE) + SECURE_SSL_REDIRECT/HSTS
-# убивают вход: браузер НЕ сохраняет Secure-cookie с http → csrftoken не приходит в POST логина →
-# 403 «Ошибка проверки CSRF» (было у клиента после смены пароля). Поэтому все https-флаги — за
-# HTTPS_READY: по умолчанию выключены до certbot (вход по http://IP работает), включаются одной
-# строкой HTTPS_READY=true в .env после DNS+certbot. CSRF-токен в форме остаётся всегда.
-_https_ready = os.getenv('HTTPS_READY', 'False').lower() in ('true', '1', 't')
-
-# Безопасность: cookie-флаги Secure за флагом (до HTTPS — False, иначе 403 CSRF на логине по http).
 CSRF_COOKIE_SECURE = _https_ready
 SESSION_COOKIE_SECURE = _https_ready
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
 X_FRAME_OPTIONS = 'DENY'
 
-# HTTPS-редирект и HSTS — за тем же флагом (браузер не должен «запоминать» https до certbot;
-# до флага 301 на https:// без слушателя 443 = страница не открывается).
 if not _https_ready:
     SECURE_SSL_REDIRECT = False
     SECURE_HSTS_SECONDS = 0
     SECURE_HSTS_INCLUDE_SUBDOMAINS = False
     SECURE_HSTS_PRELOAD = False
-# Для HTTPS за reverse proxy (nginx после certbot) требуется:
-# proxy_set_header X-Forwarded-Proto $scheme;  (в nginx server block уже есть)
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+else:
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
 
-# Кэширование (опционально)
-# CACHES = {
-#     'default': {
-#         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-#         'LOCATION': os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0'),
-#     }
-# }
 
-# --- Логирование: django_errors.log + аудит входа deploy_login.log ----------------------
-# Каталог logs/ создаётся деплоем (deploy_worksafe.sh шаг 2: mkdir -p logs). Если его нет
-# (ручной запуск без деплоя) — оба handler'а уходят в StreamHandler (systemd), не падают.
-# Канал accounts.login пишет структурированные [login_audit]-строки на КАЖДУЮ попытку входа
-# (GET формы + POST: csrf_cookie/csrf_field/origin/referer/form_valid/auth_result) — без
-# пароля и токена, только диагностика CSRF/формы/2FA. Нужен на проде, чтобы отличить причины
-# 403 «Ошибка проверки CSRF»: cookie не сохранился (Secure-флаг/сеть) vs Origin не в
-# CSRF_TRUSTED_ORIGINS vs Referer не совпал vs пустой токен формы — по HTTP-ответу неразличимо.
-# level INFO всегда (не DEBUG), файл — в BASE_DIR/logs.
-import logging  # noqa: F401  (импорт явно для читаемости; используется в dictConfig ниже)
+def validate_production_settings():
+    """Проверить обязательные параметры, не раскрывая секреты в ошибках."""
+    secret_key = SECRET_KEY or ''
+    if len(secret_key) < 50 or 'change_me' in secret_key:
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY должен быть случайной строкой длиной не менее 50 символов.'
+        )
 
-_logs_dir = BASE_DIR / 'logs'
-if os.path.isdir(str(_logs_dir)):
-    _file_handler = {'class': 'logging.FileHandler', 'filename': _logs_dir / 'django_errors.log', 'level': 'ERROR'}
-    _login_handler = {'class': 'logging.FileHandler', 'filename': _logs_dir / 'deploy_login.log', 'level': 'INFO'}
+    encryption_key = FIELD_ENCRYPTION_KEY or ''  # noqa: F405
+    try:
+        Fernet(encryption_key.encode('ascii'))
+    except (AttributeError, TypeError, ValueError):
+        raise ImproperlyConfigured(
+            'FIELD_ENCRYPTION_KEY должен быть допустимым ключом Fernet.'
+        ) from None
+
+    required_db = {
+        'DB_NAME': os.getenv('DB_NAME'),  # noqa: F405
+        'DB_USER': os.getenv('DB_USER'),  # noqa: F405
+        'DB_PASSWORD': os.getenv('DB_PASSWORD'),  # noqa: F405
+        'DB_HOST': os.getenv('DB_HOST'),  # noqa: F405
+        'DB_PORT': os.getenv('DB_PORT'),  # noqa: F405
+    }
+    missing_db = sorted(name for name, value in required_db.items() if not value)
+    if (missing_db
+            or os.getenv('DB_ENGINE') != 'django.db.backends.postgresql'):  # noqa: F405
+        raise ImproperlyConfigured(
+            'Для production нужны PostgreSQL и параметры DB_ENGINE, DB_NAME, '
+            'DB_USER, DB_PASSWORD, DB_HOST, DB_PORT.'
+        )
+
+    hosts = env_list('ALLOWED_HOSTS')
+    if not hosts or '*' in hosts:
+        raise ImproperlyConfigured(
+            'ALLOWED_HOSTS должен явно перечислять домены и адреса без «*».'
+        )
+    origins = env_list('CSRF_TRUSTED_ORIGINS')
+    if not origins:
+        raise ImproperlyConfigured(
+            'CSRF_TRUSTED_ORIGINS должен содержать доверенные Origin вида https://хост.'
+        )
+    for origin in origins:
+        if (not origin.startswith(('http://', 'https://'))
+                or origin.endswith('/')):
+            raise ImproperlyConfigured(
+                'CSRF_TRUSTED_ORIGINS содержит значение без схемы или с лишним «/».'
+            )
+        if _https_ready and not origin.startswith('https://'):
+            raise ImproperlyConfigured(
+                'При HTTPS_READY=true все CSRF_TRUSTED_ORIGINS должны использовать https.'
+            )
+
+    for name, path in (
+        ('WSC_MEDIA_ROOT', MEDIA_ROOT),  # noqa: F405
+        ('WSC_STATIC_ROOT', STATIC_ROOT),  # noqa: F405
+        ('WSC_KEYS_DIR', KEYS_DIR),  # noqa: F405
+        ('WSC_LOG_DIR', LOG_DIR),  # noqa: F405
+    ):
+        resolved = Path(path).expanduser().resolve()
+        if not Path(path).is_absolute() or resolved == BASE_DIR or BASE_DIR in resolved.parents:  # noqa: F405
+            raise ImproperlyConfigured(
+                f'{name} должен быть абсолютным каталогом вне исходного кода.'
+            )
+
+
+validate_production_settings()
+
+# Файловые журналы создаются деплоем; без каталога пишем в journald,
+# чтобы приложение оставалось наблюдаемым и не падало при импорте настроек.
+if LOG_DIR.is_dir():
+    _file_handler = {
+        'class': 'logging.FileHandler',
+        'filename': str(LOG_DIR / 'django_errors.log'),
+        'level': 'ERROR',
+    }
+    _login_handler = {
+        'class': 'logging.FileHandler',
+        'filename': str(LOG_DIR / 'deploy_login.log'),
+        'level': 'INFO',
+    }
 else:
     _file_handler = {'class': 'logging.StreamHandler', 'level': 'ERROR'}
     _login_handler = {'class': 'logging.StreamHandler', 'level': 'INFO'}
@@ -91,7 +135,7 @@ LOGGING = {
             'level': 'ERROR',
             'propagate': True,
         },
-        # Структурированный аудит входа (accounts/views.py: _login_audit). INFO всегда.
+        # Аудит входа без пароля, токена и содержимого файла-ключа.
         'accounts.login': {
             'handlers': ['login_file'],
             'level': 'INFO',

@@ -10,7 +10,7 @@ from accounts.models import UserProfile
 
 
 class Command(BaseCommand):
-    help = 'Генерирует файл-ключ для двухфакторной аутентификации пользователя'
+    help = 'Генерирует персональный файл-ключ для дополнительного подтверждения входа'
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -21,7 +21,7 @@ class Command(BaseCommand):
             '--output-dir',
             type=str,
             default=None,
-            help='Директория для сохранения файла-ключа (по умолчанию: <BASE_DIR>/keys/)'
+            help='Директория для сохранения файла-ключа (по умолчанию: KEYS_DIR)'
         )
         parser.add_argument(
             '--force',
@@ -54,7 +54,13 @@ class Command(BaseCommand):
 
         # Определяем директорию для сохранения
         if output_dir is None:
-            output_dir = os.path.join(settings.BASE_DIR, 'keys')
+            output_dir = str(
+                getattr(
+                    settings,
+                    'KEYS_DIR',
+                    os.path.join(settings.BASE_DIR, 'keys'),
+                )
+            )
             self.stdout.write(
                 self.style.WARNING(
                     f'Директория не указана. Используется папка по умолчанию: {output_dir}'))

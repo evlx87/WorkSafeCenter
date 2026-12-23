@@ -155,8 +155,9 @@ class MediaProtectionTests(TestCase):
         response = self.client.get(reverse("accounts:download_file", kwargs={"model": "document", "pk": 88888}))
         self.assertEqual(response.status_code, 404)
         body = response.content.decode(errors="replace")
-        self.assertNotIn("C:", body)
-        self.assertNotIn(os.path.sep, body)
+        for private_path in (settings.MEDIA_ROOT, settings.BASE_DIR, str(settings.MEDIA_ROOT)):
+            self.assertNotIn(str(private_path), body)
+        self.assertNotIn("88888", body)
 
     def test_download_empty_field_404(self):
         doc = Document.objects.create(title=f"Пустой файл {next(_ids)}", document_type="ORDER", category=self.category)

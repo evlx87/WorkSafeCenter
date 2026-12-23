@@ -12,6 +12,9 @@ class LoginRequiredMiddleware:
             get_user(request)
 
         login_url = "/accounts/login/"
+        # Health-check доступен мониторингу и nginx без сессии и не содержит данных.
+        if request.path == "/healthz/":
+            return self.get_response(request)
 
         excluded_prefixes = (
             "/admin/",

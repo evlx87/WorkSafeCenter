@@ -4,13 +4,44 @@ Base settings for all environments
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+
+def env_bool(name, default=False):
+    """Вернуть булево значение переменной окружения."""
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    value = raw.strip().lower()
+    if value in ('1', 'true', 't', 'yes', 'y', 'on'):
+        return True
+    if value in ('', '0', 'false', 'f', 'no', 'n', 'off'):
+        return False
+    raise ImproperlyConfigured(
+        f'Переменная {name} должна содержать логическое значение.'
+    )
+
+
+def env_list(name, default=''):
+    """Разобрать список через запятую, удалив пробелы и пустые значения."""
+    return [item.strip() for item in os.getenv(name, default).split(',')
+            if item.strip()]
+
+
+def data_path(name, default):
+    """Вернуть каталог данных; относительные пути запрещены в production."""
+    raw = os.getenv(name)
+    path = Path(raw).expanduser() if raw else Path(default)
+    return path
+
 
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 
-DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 't')
+DEBUG = env_bool('DEBUG', False)
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost,testserver').split(',')
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', '127.0.0.1,localhost')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -94,17 +125,30 @@ TIME_ZONE = 'Europe/Moscow'
 USE_I18N = True
 USE_TZ = True
 
-# CSRF: доверенные Origin'ы для POST (Django 5.x проверяет Origin/Referer отдельным списком,
-# НЕ ALLOWED_HOSTS). Деплой-скрипт (шаг 5) пишет в .env CSRF_TRUSTED_ORIGINS с http://IP,
-# http://localhost, http://127.0.0.1 (браузер шлёт Origin по IP при входе по http://IP без
-# trusted-origin → 403 «Ошибка проверки CSRF» даже при верном csrftoken-cookie — вторая причина
-# после Secure-cookie, закрыта вместе с efc20d6/200406c/49a7b16). Пустое значение — пустой список.
-_csrf_trusted = os.getenv('CSRF_TRUSTED_ORIGINS', '')
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_trusted.split(',') if o.strip()] if _csrf_trusted else []
+# Доверенные Origin для POST-запросов (проверяются отдельно от ALLOWED_HOSTS).
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 
 STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = data_path('WSC_STATIC_ROOT', BASE_DIR / 'staticfiles')
+STATICFILES_DIRS = [BASE_DIR / 'static']
+
+# Пользовательские загрузки хранятся вне исходников, не имеют публичного
+# URL и выдаются только через accounts:download_file.
+MEDIA_ROOT = data_path('WSC_MEDIA_ROOT', BASE_DIR / 'media')
+MEDIA_URL = None
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND':
+            'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+FILE_UPLOAD_PERMISSIONS = 0o600
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
+KEYS_DIR = data_path('WSC_KEYS_DIR', BASE_DIR / 'keys')
+LOG_DIR = data_path('WSC_LOG_DIR', BASE_DIR / 'logs')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

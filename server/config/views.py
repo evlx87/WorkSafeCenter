@@ -1,11 +1,34 @@
+import logging
 from datetime import timedelta
 
+from django.db import connection
+from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.views.decorators.http import require_safe
 
 from incidents.models import Incident
 from medical_checks.models import MedicalCheck
 from trainings.models import Instruction
+
+logger = logging.getLogger(__name__)
+
+
+@require_safe
+def healthz(request):
+    """Проверка готовности приложения и БД без раскрытия подробностей."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+            if cursor.fetchone() != (1,):
+                raise RuntimeError('Неожиданный ответ БД')
+    except Exception:  # Проверка должна вернуть 503, а не 500 с трассировкой.
+        logger.exception('Проверка готовности не пройдена')
+        response = JsonResponse({'status': 'unavailable'}, status=503)
+    else:
+        response = JsonResponse({'status': 'ok'})
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 def index(request):
