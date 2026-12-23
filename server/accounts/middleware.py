@@ -38,6 +38,12 @@ class LoginRequiredMiddleware:
         # Любые внутренние маршруты /accounts/ кроме страницы входа требуют
         # авторизации и должны уводить на логин с сохранением next.
         if not path.startswith("/accounts/login") and path.startswith("/accounts/"):
+            # /accounts/api/ — REST-эндпоинты тонкого клиента: аутентификация
+            # собственными средствами (токен агента у unread, role_required у
+            # записи), поэтому сессия здесь не требуется. Каждый новый маршрут
+            # /accounts/api/<ресурс>/ обязан иметь собственный гейт доступа.
+            if path.startswith("/accounts/api/"):
+                return self.get_response(request)
             if not request.user.is_authenticated:
                 return redirect(f"{login_url}?next={path}")
             return self.get_response(request)
