@@ -390,6 +390,16 @@ set -a; source "${DEPLOY_ENV_FILE}"; set +a
 export DJANGO_ENV=production
 sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py migrate --noinput || die "migrate не удался"
 sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py collectstatic --noinput || die "collectstatic не удался"
+# Статика должна быть читаемой nginx (www-data): нормализуем права на ВСЁ дерево staticfiles.
+# collectstatic не переписывает уже существующие файлы («unmodified») и копирует с сохранением
+# режима источника, поэтому ограниченный режим на исходниках или остатках прошлого прогона даёт
+# 403 в браузере при 200 на странице входа. Факт прогона c976c85: /static/css/base.css → 403,
+# /static/js/chart.min.js → 403, /static/favicon.ico → 403, при этом заведомо отсутствующий
+# /static/nonexistent-xyz.css → 404 (каталоги обходятся, open() существующих файлов — отказ:
+# у файлов нет права чтения для www-data — он не владелец wsc и не в группе wsc).
+# Статика публична by design (nginx /static/ без аутентификации): каталоги 755, файлы 644.
+find "${DEPLOY_PROJECT_DIR}/staticfiles" -type d -exec chmod 755 {} +
+find "${DEPLOY_PROJECT_DIR}/staticfiles" -type f -exec chmod 644 {} +
 sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py check --fail-level ERROR || die "manage.py check нашёл ошибки"
 # makemigrations в production не запускаем (миграции схемы уже в репозитории).
 
