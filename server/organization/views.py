@@ -10,7 +10,8 @@ from .models import Department, Position, OrganizationSafetyInfo, Site
 def organization_info(request):
     # Оптимизированная загрузка: загружаем все отделы, и с ними предварительно
     # связанные должности (position_set - стандартное обратное имя).
-    departments = Department.objects.all().order_by('name').prefetch_related('position_set')
+    departments = Department.objects.all().order_by(
+        'name').prefetch_related('position_set')
 
     # Теперь 'positions' не нужна, так как должности доступны через departments.
     # positions = Position.objects.all()

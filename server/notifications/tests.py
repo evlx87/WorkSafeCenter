@@ -10,10 +10,13 @@ from notifications.models import Notification
 
 class NotificationsModelsTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_superuser("admin", "admin@example.com", "pass")
+        self.user = User.objects.create_superuser(
+            "admin", "admin@example.com", "pass")
         self.client.login(username="admin", password="pass")
-        self.department = Department.objects.create(name=f"Отдел уведомлений {uuid.uuid4()}")
-        self.position = Position.objects.create(name=f"Специалист {uuid.uuid4()}", department=self.department)
+        self.department = Department.objects.create(
+            name=f"Отдел уведомлений {uuid.uuid4()}")
+        self.position = Position.objects.create(
+            name=f"Специалист {uuid.uuid4()}", department=self.department)
         self.employee = Employee.objects.create(
             first_name="Тест",
             last_name="Уведомление",
@@ -37,4 +40,3 @@ class NotificationsModelsTests(TestCase):
 
         response = self.client.get(reverse("notifications:notification_list"))
         self.assertEqual(response.status_code, 200)
-

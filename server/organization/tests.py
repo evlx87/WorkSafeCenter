@@ -14,11 +14,13 @@ class OrganizationModelsTests(TestCase):
     def test_position_str(self):
         department = Department.objects.create(name=f"Отдел {uuid.uuid4()}")
         position_name = f"Бухгалтер {uuid.uuid4()}"
-        position = Position.objects.create(name=position_name, department=department)
+        position = Position.objects.create(
+            name=position_name, department=department)
         self.assertEqual(str(position), position_name)
 
     def test_site_str(self):
-        org = OrganizationSafetyInfo.objects.create(name_full="ООО Тест", ogrn="1027700000002")
+        org = OrganizationSafetyInfo.objects.create(
+            name_full="ООО Тест", ogrn="1027700000002")
         site = Site.objects.create(
             organization=org,
             name="Склад",

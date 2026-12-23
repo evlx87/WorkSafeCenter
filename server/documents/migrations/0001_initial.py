@@ -15,8 +15,10 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Category',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(choices=[('FIRE', 'Пожарная безопасность'), ('ELECTRO', 'Электробезопасность'), ('HYGIENE', 'Гигиена и санитария'), ('HEIGHT', 'Работы на высоте'), ('OFFICE', 'Офисная работа'), ('OTHER', 'Прочее')], max_length=100, verbose_name='Название категории')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('name', models.CharField(choices=[('FIRE', 'Пожарная безопасность'), ('ELECTRO', 'Электробезопасность'), ('HYGIENE', 'Гигиена и санитария'), (
+                    'HEIGHT', 'Работы на высоте'), ('OFFICE', 'Офисная работа'), ('OTHER', 'Прочее')], max_length=100, verbose_name='Название категории')),
             ],
             options={
                 'verbose_name': 'Категория документов',
@@ -26,14 +28,21 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Document',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
                 ('title', models.CharField(max_length=200, verbose_name='Название')),
-                ('document_type', models.CharField(choices=[('FEDERAL', 'Нормативно-правовой акт (РФ)'), ('LOCAL', 'Локальный нормативный акт (Организация)'), ('INSTRUCTION', 'Инструкция по ОТ'), ('ORDER', 'Приказ/Распоряжение'), ('CERTIFICATE', 'Сертификат/Удостоверение'), ('DIPLOMA', 'Диплом профессиональной переподготовки'), ('PROTOCOL', 'Протокол проверки знаний'), ('CERT_QUAL', 'Удостоверение о повышении квалификации'), ('CERT_COMPL', 'Сертификат о повышении квалификации'), ('DIPLOMA_RETR', 'Диплом о профессиональной переподготовке')], max_length=20, verbose_name='Тип документа')),
-                ('file', models.FileField(blank=True, null=True, upload_to='documents/', verbose_name='Файл')),
-                ('external_link', models.URLField(blank=True, help_text='Например, на Консультант+', null=True, verbose_name='Ссылка на ресурс')),
-                ('end_date', models.DateField(blank=True, null=True, verbose_name='Срок действия до')),
-                ('upload_date', models.DateField(auto_now_add=True, verbose_name='Дата загрузки')),
-                ('category', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='documents.category', verbose_name='Категория')),
+                ('document_type', models.CharField(choices=[('FEDERAL', 'Нормативно-правовой акт (РФ)'), ('LOCAL', 'Локальный нормативный акт (Организация)'), ('INSTRUCTION', 'Инструкция по ОТ'), ('ORDER', 'Приказ/Распоряжение'), ('CERTIFICATE', 'Сертификат/Удостоверение'), ('DIPLOMA', 'Диплом профессиональной переподготовки'), (
+                    'PROTOCOL', 'Протокол проверки знаний'), ('CERT_QUAL', 'Удостоверение о повышении квалификации'), ('CERT_COMPL', 'Сертификат о повышении квалификации'), ('DIPLOMA_RETR', 'Диплом о профессиональной переподготовке')], max_length=20, verbose_name='Тип документа')),
+                ('file', models.FileField(blank=True, null=True,
+                 upload_to='documents/', verbose_name='Файл')),
+                ('external_link', models.URLField(
+                    blank=True, help_text='Например, на Консультант+', null=True, verbose_name='Ссылка на ресурс')),
+                ('end_date', models.DateField(blank=True,
+                 null=True, verbose_name='Срок действия до')),
+                ('upload_date', models.DateField(
+                    auto_now_add=True, verbose_name='Дата загрузки')),
+                ('category', models.ForeignKey(blank=True, null=True,
+                 on_delete=django.db.models.deletion.SET_NULL, to='documents.category', verbose_name='Категория')),
             ],
             options={
                 'verbose_name': 'Документ',

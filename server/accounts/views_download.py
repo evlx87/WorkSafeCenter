@@ -61,7 +61,8 @@ def download_field_file(instance, field_name, filename=None):
     file_obj = _open_field_file(instance, field_name)
     if file_obj is None:
         raise Http404("Файл не найден.")
-    safe_name = _safe_basename(getattr(file_obj, "name", "") or filename or "download")
+    safe_name = _safe_basename(
+        getattr(file_obj, "name", "") or filename or "download")
     response = FileResponse(file_obj, as_attachment=True, filename=safe_name)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Cache-Control", "private, no-store")

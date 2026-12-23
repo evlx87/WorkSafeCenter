@@ -74,7 +74,8 @@ def build_training_plan_document(plan: dict[str, Any]) -> ReportDocument:
         employee = item['employee']
         program = item['program']
         rows.append([
-            PRIORITY_LABELS.get(item['priority'], f"Приоритет {item['priority']}"),
+            PRIORITY_LABELS.get(
+                item['priority'], f"Приоритет {item['priority']}"),
             *_employee_row(employee),
             program.name,
             program.category.name if program.category else '',
@@ -87,7 +88,8 @@ def build_training_plan_document(plan: dict[str, Any]) -> ReportDocument:
         notes.append(f"Программа: {plan['selected_program'].name}.")
     elif plan.get('selected_category'):
         notes.append(f"Категория обучения: {plan['selected_category']}.")
-    notes.append(f"Горизонт планирования: {plan['planning_horizon_months']} мес.")
+    notes.append(
+        f"Горизонт планирования: {plan['planning_horizon_months']} мес.")
     return _document(
         title='План-график обучения',
         columns=[
@@ -135,7 +137,8 @@ def build_overdue_trainings_document(report: dict[str, Any]) -> ReportDocument:
             ('Истекает в ближайшие 30 дней', stats['expiring_count']),
             ('Всего записей', stats['total']),
         ],
-        notes=['В колонке «Просрочка (дней)» отрицательное значение — дней до истечения срока.'],
+        notes=[
+            'В колонке «Просрочка (дней)» отрицательное значение — дней до истечения срока.'],
         filename_stem='overdue-trainings',
         today=report['today'],
     )
@@ -164,7 +167,8 @@ def build_overdue_medical_checks_document(report: dict[str, Any]) -> ReportDocum
             ('Истекает в ближайшие 30 дней', stats['expiring_count']),
             ('Всего записей', stats['total']),
         ],
-        notes=['В колонке «Просрочка (дней)» отрицательное значение — дней до истечения срока.'],
+        notes=[
+            'В колонке «Просрочка (дней)» отрицательное значение — дней до истечения срока.'],
         filename_stem='overdue-medical-checks',
         today=report['today'],
     )
@@ -227,7 +231,8 @@ def build_sout_document(report: dict[str, Any]) -> ReportDocument:
             ('Истекает в ближайшие 90 дней', stats['warning']),
             ('Актуальна', stats['valid']),
         ],
-        notes=['Срок действия результатов СОУТ — 5 лет; за 90 дней до истечения статус «Истекает».'],
+        notes=[
+            'Срок действия результатов СОУТ — 5 лет; за 90 дней до истечения статус «Истекает».'],
         filename_stem='sout-report',
         today=report['today'],
     )
@@ -376,7 +381,8 @@ def build_compliance_employee_document(report: dict[str, Any]) -> ReportDocument
         ])
     return _document(
         title='Отчёт по соответствию требованиям',
-        subtitle=f'{employee_full_name(employee)} · {organization_subtitle()}' if organization_subtitle() else employee_full_name(employee),
+        subtitle=f'{employee_full_name(employee)} · {organization_subtitle()}' if organization_subtitle(
+        ) else employee_full_name(employee),
         columns=['Вид требования', 'Объект', 'Состояние', 'Срок', 'Причина'],
         rows=rows,
         summary=[
@@ -385,11 +391,14 @@ def build_compliance_employee_document(report: dict[str, Any]) -> ReportDocument
             ('Отдел', employee.department.name if employee.department else ''),
             ('Просрочено программ', len(compliance['expired_programs'])),
             ('Отсутствует программ', len(compliance['missing_programs'])),
-            ('Просрочено инструктажей', len(compliance['expired_instructions'])),
-            ('Отсутствует инструктажей', len(compliance['missing_instructions'])),
+            ('Просрочено инструктажей', len(
+                compliance['expired_instructions'])),
+            ('Отсутствует инструктажей', len(
+                compliance['missing_instructions'])),
             ('Всего проблем', report['issues_total']),
         ],
-        notes=['Сотрудник соответствует требованиям.' if report['issues_total'] == 0 else 'Требуются действия по устранению замечаний.'],
+        notes=['Сотрудник соответствует требованиям.' if report['issues_total']
+               == 0 else 'Требуются действия по устранению замечаний.'],
         filename_stem=f'compliance-report-{employee.pk}',
         today=report['today'],
     )

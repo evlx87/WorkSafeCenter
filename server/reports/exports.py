@@ -124,7 +124,8 @@ _LABEL_FONT = Font(name='Calibri', size=10, bold=True)
 
 def _sheet_title(title: str) -> str:
     """Заголовок листа Excel: без запрещённых символов, не длиннее 31 знака."""
-    cleaned = ''.join(ch for ch in title if ch not in '[]:*?/\\').strip() or 'Отчёт'
+    cleaned = ''.join(
+        ch for ch in title if ch not in '[]:*?/\\').strip() or 'Отчёт'
     return cleaned[:31]
 
 
@@ -162,7 +163,8 @@ def _estimate_row_height(values: Sequence[Any], widths: Sequence[int]) -> float:
         if not text:
             continue
         chars_per_line = max(8, width - 2)
-        count = sum(max(1, -(-len(line) // chars_per_line)) for line in text.splitlines() or [''])
+        count = sum(max(1, -(-len(line) // chars_per_line))
+                    for line in text.splitlines() or [''])
         lines = max(lines, count)
     return min(120.0, max(16.0, 15.0 * min(lines, 7)))
 
@@ -193,7 +195,8 @@ def render_xlsx(report: ReportDocument) -> bytes:
         row_number += 1
 
     generated = report.generated_at or timezone.localdate()
-    merged_row(row_number, f'Дата формирования: {format_date(generated)}', _META_FONT)
+    merged_row(
+        row_number, f'Дата формирования: {format_date(generated)}', _META_FONT)
     row_number += 2  # одна пустая строка после шапки
 
     # Сводка: «Показатель | Значение».
@@ -202,9 +205,11 @@ def render_xlsx(report: ReportDocument) -> bytes:
             label_cell = sheet.cell(row=row_number, column=1, value=label)
             label_cell.font = _LABEL_FONT
             label_cell.alignment = Alignment(vertical='center')
-            value_cell = sheet.cell(row=row_number, column=2, value=_clean_text(value))
+            value_cell = sheet.cell(
+                row=row_number, column=2, value=_clean_text(value))
             value_cell.font = _BODY_FONT
-            value_cell.alignment = Alignment(horizontal='left', vertical='center')
+            value_cell.alignment = Alignment(
+                horizontal='left', vertical='center')
             row_number += 1
         row_number += 1
 
@@ -214,8 +219,10 @@ def render_xlsx(report: ReportDocument) -> bytes:
         cell.font = _HEADER_FONT
         cell.fill = _HEADER_FILL
         cell.border = _BORDER
-        cell.alignment = Alignment(horizontal='left', vertical='center', wrap_text=True)
-    longest_header = max((len(str(header)) for header in report.columns), default=10)
+        cell.alignment = Alignment(
+            horizontal='left', vertical='center', wrap_text=True)
+    longest_header = max((len(str(header))
+                         for header in report.columns), default=10)
     sheet.row_dimensions[header_row].height = 30 if longest_header <= 30 else 44
 
     widths = _column_widths(report.rows, report.columns)
@@ -235,18 +242,22 @@ def render_xlsx(report: ReportDocument) -> bytes:
                 cell.number_format = 'DD.MM.YYYY'
                 cell.alignment = Alignment(horizontal='left', vertical='top')
             elif isinstance(value, (int, float)):
-                cell.number_format = '#,##0' if isinstance(value, int) else '#,##0.00'
+                cell.number_format = '#,##0' if isinstance(
+                    value, int) else '#,##0.00'
                 cell.alignment = Alignment(horizontal='right', vertical='top')
             else:
-                cell.alignment = Alignment(horizontal='left', vertical='top', wrap_text=True)
-        sheet.row_dimensions[data_row].height = _estimate_row_height(values, widths)
+                cell.alignment = Alignment(
+                    horizontal='left', vertical='top', wrap_text=True)
+        sheet.row_dimensions[data_row].height = _estimate_row_height(
+            values, widths)
 
     # Автофильтр и закрепление шапки — только когда есть строка заголовков.
     sheet.auto_filter.ref = f'A{header_row}:{last_letter}{max(header_row, data_row)}'
     sheet.freeze_panes = f'A{header_row + 1}'
 
     # Печать: ориентация по ширине таблицы, вписывание по ширине страницы.
-    sheet.page_setup.orientation = 'landscape' if _is_landscape(report) else 'portrait'
+    sheet.page_setup.orientation = 'landscape' if _is_landscape(
+        report) else 'portrait'
     sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
     sheet.page_setup.fitToWidth = 1
     sheet.page_setup.fitToHeight = 0
@@ -310,13 +321,15 @@ def _font_candidates(font_dir: str | None) -> list[tuple[str, Path, Path | None]
         Path('/usr/share/fonts/dejavu'),
         Path('/usr/share/fonts/TTF'),
     ):
-        candidates.append((('ReportSans'), base / 'DejaVuSans.ttf', base / 'DejaVuSans-Bold.ttf'))
+        candidates.append(
+            (('ReportSans'), base / 'DejaVuSans.ttf', base / 'DejaVuSans-Bold.ttf'))
     for base in (
         Path('/usr/share/fonts/truetype/liberation'),
         Path('/usr/share/fonts/truetype/liberation2'),
         Path('/usr/share/fonts/liberation'),
     ):
-        candidates.append(('ReportSans', base / 'LiberationSans-Regular.ttf', base / 'LiberationSans-Bold.ttf'))
+        candidates.append(
+            ('ReportSans', base / 'LiberationSans-Regular.ttf', base / 'LiberationSans-Bold.ttf'))
     return candidates
 
 
@@ -358,23 +371,30 @@ def register_pdf_fonts(font_dir: str | None = None) -> FontSet:
                 italic=regular.fontName,
                 boldItalic=bold.fontName,
             )
-            font_set = FontSet(regular=regular.fontName, bold=bold.fontName, supports_cyrillic=True, source=str(regular_path))
+            font_set = FontSet(regular=regular.fontName, bold=bold.fontName,
+                               supports_cyrillic=True, source=str(regular_path))
             _FONT_CACHE[cache_key] = font_set
             return font_set
         except Exception:  # noqa: BLE001 — битый/нечитаемый шрифт не должен ломать экспорт
-            logger.warning('Не удалось зарегистрировать шрифт %s, пробуем следующий', regular_path, exc_info=True)
+            logger.warning(
+                'Не удалось зарегистрировать шрифт %s, пробуем следующий', regular_path, exc_info=True)
             continue
 
-    font_set = FontSet(regular='Helvetica', bold='Helvetica-Bold', supports_cyrillic=False, source='Helvetica')
+    font_set = FontSet(regular='Helvetica', bold='Helvetica-Bold',
+                       supports_cyrillic=False, source='Helvetica')
     try:
-        vera_path = Path(__import__('reportlab').__file__).resolve().parent / 'fonts' / 'Vera.ttf'
+        vera_path = Path(__import__('reportlab').__file__).resolve(
+        ).parent / 'fonts' / 'Vera.ttf'
         if vera_path.is_file():
             vera = TTFont('Vera', str(vera_path))
             pdfmetrics.registerFont(vera)
-            pdfmetrics.registerFontFamily('Vera', normal='Vera', bold='Vera', italic='Vera', boldItalic='Vera')
-            font_set = FontSet(regular='Vera', bold='Vera', supports_cyrillic=False, source='Vera.ttf')
+            pdfmetrics.registerFontFamily(
+                'Vera', normal='Vera', bold='Vera', italic='Vera', boldItalic='Vera')
+            font_set = FontSet(regular='Vera', bold='Vera',
+                               supports_cyrillic=False, source='Vera.ttf')
     except Exception:  # noqa: BLE001
-        logger.warning('Не удалось зарегистрировать Vera, используем Helvetica', exc_info=True)
+        logger.warning(
+            'Не удалось зарегистрировать Vera, используем Helvetica', exc_info=True)
 
     logger.warning(
         'В PDF будет использован шрифт без кириллицы (%s). Скопируйте LiberationSans-*.ttf в static/fonts.',
@@ -426,7 +446,8 @@ class _NumberedCanvas(canvas.Canvas):
         self.setLineWidth(0.4)
         self.line(left, y + 4 * mm, width - right, y + 4 * mm)
         self.drawString(left, y, _footer_text(self._footer_left))
-        self.drawRightString(width - right, y, f'Страница {self._pageNumber} из {total_pages}')
+        self.drawRightString(
+            width - right, y, f'Страница {self._pageNumber} из {total_pages}')
         self.restoreState()
 
 
@@ -439,7 +460,8 @@ def _pdf_column_widths(report: ReportDocument, available_width: float) -> list[f
     """Пропорциональные ширины колонок с учётом длины содержимого."""
     weights: list[float] = []
     for index, header in enumerate(report.columns):
-        lengths = [len(str(header))] + [len(_clean_text(row[index])) for row in report.rows if index < len(row)]
+        lengths = [len(str(header))] + [len(_clean_text(row[index]))
+                                        for row in report.rows if index < len(row)]
         longest = max(lengths) if lengths else 10
         average = sum(lengths) / len(lengths) if lengths else 10
         weights.append(max(4.0, min(46.0, 0.55 * longest + 0.45 * average)))
@@ -452,7 +474,8 @@ def _pdf_row_backgrounds(data_rows: int) -> list[tuple]:
     commands = []
     for index in range(data_rows):
         if index % 2 == 1:
-            commands.append(('BACKGROUND', (0, index + 1), (-1, index + 1), colors.HexColor('#f3f6f9')))
+            commands.append(('BACKGROUND', (0, index + 1),
+                            (-1, index + 1), colors.HexColor('#f3f6f9')))
     return commands
 
 
@@ -488,8 +511,10 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
         backColor=colors.HexColor('#fdecea'), borderColor=colors.HexColor('#d9534f'), borderWidth=0.5,
         borderPadding=4, spaceBefore=2 * mm, spaceAfter=1 * mm,
     )
-    summary_style = ParagraphStyle('Summary', fontName=regular, fontSize=9, leading=12, wordWrap='CJK')
-    summary_label_style = ParagraphStyle('SummaryLabel', parent=summary_style, fontName=bold)
+    summary_style = ParagraphStyle(
+        'Summary', fontName=regular, fontSize=9, leading=12, wordWrap='CJK')
+    summary_label_style = ParagraphStyle(
+        'SummaryLabel', parent=summary_style, fontName=bold)
     note_style = ParagraphStyle(
         'ReportNote', fontName=regular, fontSize=7.5, leading=10, textColor=colors.HexColor('#5f6b7a'),
         spaceBefore=2 * mm,
@@ -509,7 +534,8 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
     if report.subtitle:
         story.append(Paragraph(_pdf_markup(report.subtitle), subtitle_style))
     generated = report.generated_at or timezone.localdate()
-    story.append(Paragraph(f'Дата формирования: {escape(format_date(generated))}', meta_style))
+    story.append(
+        Paragraph(f'Дата формирования: {escape(format_date(generated))}', meta_style))
 
     full_text = ' '.join(
         [report.title, report.subtitle, *report.columns,
@@ -528,10 +554,12 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
         story.append(Paragraph('Сводка', section_style))
         label_width = min(72 * mm, available_width * 0.42)
         summary_data = [
-            [Paragraph(_pdf_markup(label), summary_label_style), Paragraph(_pdf_markup(value), summary_style)]
+            [Paragraph(_pdf_markup(label), summary_label_style),
+             Paragraph(_pdf_markup(value), summary_style)]
             for label, value in report.summary
         ]
-        summary_table = Table(summary_data, colWidths=[label_width, available_width - label_width], hAlign='LEFT')
+        summary_table = Table(summary_data, colWidths=[
+                              label_width, available_width - label_width], hAlign='LEFT')
         summary_table.setStyle(TableStyle([
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
             ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#eef2f6')),
@@ -547,17 +575,21 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
     if report.columns:
         story.append(Paragraph('Данные отчёта', section_style))
         if report.rows:
-            header_row = [Paragraph(_pdf_markup(column), header_cell_style) for column in report.columns]
+            header_row = [Paragraph(_pdf_markup(column), header_cell_style)
+                          for column in report.columns]
             column_count = len(report.columns)
             body_rows = []
             for row in report.rows:
-                cells = list(row)[:column_count] + [None] * max(0, column_count - len(row))
+                cells = list(row)[:column_count] + [None] * \
+                    max(0, column_count - len(row))
                 body_rows.append([
-                    Paragraph(_pdf_markup(cell) if _clean_text(cell) else '—', body_cell_style)
+                    Paragraph(_pdf_markup(cell) if _clean_text(
+                        cell) else '—', body_cell_style)
                     for cell in cells
                 ])
             widths = _pdf_column_widths(report, available_width)
-            table = Table([header_row, *body_rows], colWidths=widths, repeatRows=1, hAlign='LEFT')
+            table = Table([header_row, *body_rows],
+                          colWidths=widths, repeatRows=1, hAlign='LEFT')
             style_commands: list[tuple] = [
                 ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1f3a5f')),
                 ('VALIGN', (0, 0), (-1, -1), 'TOP'),
@@ -625,7 +657,8 @@ def build_response(report: ReportDocument, fmt: str | None = 'xlsx') -> HttpResp
         )
     content, content_type, filename = render_report(report, normalized)
     response = HttpResponse(content, content_type=content_type)
-    response['Content-Disposition'] = content_disposition_header(True, filename)
+    response['Content-Disposition'] = content_disposition_header(
+        True, filename)
     response['X-Content-Type-Options'] = 'nosniff'
     response['Cache-Control'] = 'no-store'
     return response

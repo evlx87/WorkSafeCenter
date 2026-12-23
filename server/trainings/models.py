@@ -399,7 +399,8 @@ class Training(models.Model):
         if effective_freq > 0:
             from dateutil.relativedelta import relativedelta
 
-            self.next_training_date = training_date + relativedelta(months=effective_freq)
+            self.next_training_date = training_date + \
+                relativedelta(months=effective_freq)
         else:
             self.next_training_date = None
         super().save(*args, **kwargs)

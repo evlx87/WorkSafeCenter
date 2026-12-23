@@ -1,3 +1,5 @@
+import pytest
+import django
 import os
 
 # Тесты всегда работают на SQLite :memory:, независимо от .env и окружения.
@@ -11,13 +13,11 @@ for key in ("DB_USER", "DB_PASSWORD", "DB_HOST", "DB_PORT", "DATABASE_URL", "DB_
 
 # Тестовые ключи: production-значения из .env не требуются.
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-secret-key")
-os.environ.setdefault("FIELD_ENCRYPTION_KEY", "Qk3x0hJm1v8b2n5c7Zq9wErTyUiOpAsDfGhJkLzXcVb=")
+os.environ.setdefault("FIELD_ENCRYPTION_KEY",
+                      "Qk3x0hJm1v8b2n5c7Zq9wErTyUiOpAsDfGhJkLzXcVb=")
 
-import django
 
 django.setup()
-
-import pytest
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -30,7 +30,8 @@ def django_db_setup(django_db_blocker):
     from django.test.utils import setup_databases, teardown_databases
 
     with django_db_blocker.unblock():
-        config = setup_databases(verbosity=0, interactive=False, aliases=["default"])
+        config = setup_databases(
+            verbosity=0, interactive=False, aliases=["default"])
     yield config
     with django_db_blocker.unblock():
         teardown_databases(config, verbosity=0)

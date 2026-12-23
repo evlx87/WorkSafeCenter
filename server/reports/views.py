@@ -90,7 +90,8 @@ def overdue_medical_checks_report(request):
 @report_access
 def export_overdue_medical_checks(request, format=None):
     return build_response(
-        build_overdue_medical_checks_document(get_overdue_medical_checks()), format
+        build_overdue_medical_checks_document(
+            get_overdue_medical_checks()), format
     )
 
 
@@ -147,7 +148,6 @@ def export_risks_report(request, format=None):
     return build_response(build_risks_document(get_risks_report()), format)
 
 
-
 @report_access
 class ComplianceDashboardView(View):
     """Сводная панель соответствия сотрудников требованиям."""
@@ -161,7 +161,6 @@ class ComplianceDashboardView(View):
 @report_access
 def export_compliance_dashboard(request, format=None):
     return build_response(build_compliance_dashboard_document(get_compliance_dashboard()), format)
-
 
 
 @report_access

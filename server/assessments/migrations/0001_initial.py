@@ -16,10 +16,14 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Workplace',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('number', models.CharField(max_length=50, unique=True, verbose_name='Индивидуальный номер РМ')),
-                ('position', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='organization.position', verbose_name='Должность по штатному')),
-                ('site', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to='organization.site', verbose_name='Площадка/Цех')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('number', models.CharField(max_length=50,
+                 unique=True, verbose_name='Индивидуальный номер РМ')),
+                ('position', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE,
+                 to='organization.position', verbose_name='Должность по штатному')),
+                ('site', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL,
+                 to='organization.site', verbose_name='Площадка/Цех')),
             ],
             options={
                 'verbose_name': 'Рабочее место',
@@ -29,13 +33,20 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='SOUTAssessment',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('assessment_date', models.DateField(verbose_name='Дата проведения СОУТ')),
-                ('next_assessment_date', models.DateField(verbose_name='Дата следующей оценки')),
-                ('class_conditions', models.CharField(choices=[('1', '1 (Оптимальный)'), ('2', '2 (Допустимый)'), ('3.1', '3.1 (Вредный 1 ст.)'), ('3.2', '3.2 (Вредный 2 ст.)'), ('3.3', '3.3 (Вредный 3 ст.)'), ('3.4', '3.4 (Вредный 4 ст.)'), ('4', '4 (Опасный)')], max_length=5, verbose_name='Класс условий труда')),
-                ('report_number', models.CharField(max_length=100, verbose_name='Номер отчета')),
-                ('file', models.FileField(blank=True, null=True, upload_to='sout/reports/', verbose_name='Скан карты СОУТ')),
-                ('workplace', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='sout', to='assessments.workplace', verbose_name='Рабочее место')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('assessment_date', models.DateField(
+                    verbose_name='Дата проведения СОУТ')),
+                ('next_assessment_date', models.DateField(
+                    verbose_name='Дата следующей оценки')),
+                ('class_conditions', models.CharField(choices=[('1', '1 (Оптимальный)'), ('2', '2 (Допустимый)'), ('3.1', '3.1 (Вредный 1 ст.)'), ('3.2', '3.2 (Вредный 2 ст.)'), (
+                    '3.3', '3.3 (Вредный 3 ст.)'), ('3.4', '3.4 (Вредный 4 ст.)'), ('4', '4 (Опасный)')], max_length=5, verbose_name='Класс условий труда')),
+                ('report_number', models.CharField(
+                    max_length=100, verbose_name='Номер отчета')),
+                ('file', models.FileField(blank=True, null=True,
+                 upload_to='sout/reports/', verbose_name='Скан карты СОУТ')),
+                ('workplace', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE,
+                 related_name='sout', to='assessments.workplace', verbose_name='Рабочее место')),
             ],
             options={
                 'verbose_name': 'Результат СОУТ',
@@ -45,13 +56,20 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='RiskAssessment',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('hazard_source', models.CharField(max_length=255, verbose_name='Источник опасности')),
-                ('event_description', models.TextField(verbose_name='Опасное событие')),
-                ('risk_level', models.CharField(choices=[('low', 'Низкий'), ('medium', 'Средний'), ('high', 'Высокий'), ('critical', 'Критический')], max_length=10, verbose_name='Уровень риска')),
-                ('control_measures', models.TextField(verbose_name='Меры управления риском')),
-                ('last_update', models.DateField(auto_now=True, verbose_name='Дата последней оценки')),
-                ('workplace', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='risks', to='assessments.workplace', verbose_name='Рабочее место')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('hazard_source', models.CharField(
+                    max_length=255, verbose_name='Источник опасности')),
+                ('event_description', models.TextField(
+                    verbose_name='Опасное событие')),
+                ('risk_level', models.CharField(choices=[('low', 'Низкий'), ('medium', 'Средний'), (
+                    'high', 'Высокий'), ('critical', 'Критический')], max_length=10, verbose_name='Уровень риска')),
+                ('control_measures', models.TextField(
+                    verbose_name='Меры управления риском')),
+                ('last_update', models.DateField(
+                    auto_now=True, verbose_name='Дата последней оценки')),
+                ('workplace', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE,
+                 related_name='risks', to='assessments.workplace', verbose_name='Рабочее место')),
             ],
             options={
                 'verbose_name': 'Оценка риска',

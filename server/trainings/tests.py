@@ -31,8 +31,10 @@ class TrainingsModelsTests(TestCase):
             type_name="Вводный",
             frequency_months=0,
         )
-        self.department = Department.objects.create(name=f"Отдел инструктажей {uuid.uuid4()}")
-        self.position = Position.objects.create(name=f"Инженер {uuid.uuid4()}", department=self.department)
+        self.department = Department.objects.create(
+            name=f"Отдел инструктажей {uuid.uuid4()}")
+        self.position = Position.objects.create(
+            name=f"Инженер {uuid.uuid4()}", department=self.department)
 
     def test_training_category_str(self):
         self.assertEqual(str(self.category), "Охрана труда")
@@ -58,8 +60,10 @@ class TrainingsModelsTests(TestCase):
         self.assertIn("Вводный инструктаж", str(instruction))
 
     def test_training_save_calculates_next_date(self):
-        department = Department.objects.create(name=f"Отдел обучения {uuid.uuid4()}")
-        position = Position.objects.create(name=f"Инженер обучения {uuid.uuid4()}", department=department)
+        department = Department.objects.create(
+            name=f"Отдел обучения {uuid.uuid4()}")
+        position = Position.objects.create(
+            name=f"Инженер обучения {uuid.uuid4()}", department=department)
         employee = Employee.objects.create(
             first_name="Тест",
             last_name="Обучение",
@@ -100,7 +104,8 @@ class TrainingsServicesTests(TestCase):
         from trainings.services import check_employee_compliance
 
         department = Department.objects.create(name="Отдел ОТ")
-        position = Position.objects.create(name="Специалист", department=department)
+        position = Position.objects.create(
+            name="Специалист", department=department)
         employee = Employee.objects.create(
             first_name="Сергей",
             last_name="Охрана",

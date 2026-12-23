@@ -9,8 +9,10 @@ from organization.models import Department, Position
 
 class EmployeesModelsTests(TestCase):
     def setUp(self):
-        self.department = Department.objects.create(name=f"Отдел тестирования {uuid.uuid4()}")
-        self.position = Position.objects.create(name=f"Инженер-рабочий {uuid.uuid4()}", department=self.department)
+        self.department = Department.objects.create(
+            name=f"Отдел тестирования {uuid.uuid4()}")
+        self.position = Position.objects.create(
+            name=f"Инженер-рабочий {uuid.uuid4()}", department=self.department)
 
     def test_employee_str(self):
         employee = Employee.objects.create(
@@ -56,10 +58,12 @@ class EmployeesModelsTests(TestCase):
 
 class EmployeesViewsTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_superuser("admin", "admin@example.com", "pass")
+        self.user = User.objects.create_superuser(
+            "admin", "admin@example.com", "pass")
         self.client.login(username="admin", password="pass")
         self.department = Department.objects.create(name="Отдел ИТ")
-        self.position = Position.objects.create(name="Программист", department=self.department)
+        self.position = Position.objects.create(
+            name="Программист", department=self.department)
 
     def test_employee_list_view(self):
         from django.urls import reverse
@@ -87,7 +91,8 @@ class EmployeesViewsTests(TestCase):
             birth_date="1993-04-04",
             hire_date="2024-04-04",
         )
-        response = self.client.get(reverse("employees:employee_detail", args=[employee.pk]))
+        response = self.client.get(
+            reverse("employees:employee_detail", args=[employee.pk]))
         self.assertEqual(response.status_code, 200)
 
     def test_employee_create_view(self):
@@ -104,7 +109,8 @@ class EmployeesViewsTests(TestCase):
                 "position": self.position.pk,
             },
         )
-        self.assertEqual(Employee.objects.filter(last_name="Сотрудник").count(), 1)
+        self.assertEqual(Employee.objects.filter(
+            last_name="Сотрудник").count(), 1)
         self.assertEqual(response.status_code, 302)
 
     def test_employee_delete_view(self):
@@ -118,6 +124,7 @@ class EmployeesViewsTests(TestCase):
             birth_date="1990-07-07",
             hire_date="2024-07-07",
         )
-        response = self.client.post(reverse("employees:employee_delete", args=[employee.pk]))
+        response = self.client.post(
+            reverse("employees:employee_delete", args=[employee.pk]))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Employee.objects.filter(pk=employee.pk).count(), 0)

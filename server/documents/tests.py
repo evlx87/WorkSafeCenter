@@ -24,6 +24,7 @@ class DocumentsModelsTests(TestCase):
     def test_document_list_view(self):
         from django.urls import reverse
 
-        Document.objects.create(title=f"Инструкция №1 {uuid.uuid4()}", document_type="INSTRUCTION")
+        Document.objects.create(
+            title=f"Инструкция №1 {uuid.uuid4()}", document_type="INSTRUCTION")
         response = self.client.get(reverse("documents:documents_list"))
         self.assertEqual(response.status_code, 200)

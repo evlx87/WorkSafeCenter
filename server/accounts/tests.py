@@ -17,7 +17,8 @@ class AccountsBasicTests(SimpleTestCase):
 
 class LoginRequiredMiddlewareTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_superuser("admin_mw", "admin@example.com", "pass")
+        self.user = User.objects.create_superuser(
+            "admin_mw", "admin@example.com", "pass")
         self.client = Client()
 
     def _get(self, path):
@@ -52,7 +53,8 @@ class LoginRequiredMiddlewareTests(TestCase):
     def test_reports_prefix_requires_authentication(self):
         response = self._get("/reports/")
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], "/accounts/login/?next=%2Freports%2F")
+        self.assertEqual(response["Location"],
+                         "/accounts/login/?next=%2Freports%2F")
 
     def test_documents_prefix_is_public(self):
         response = self._get("/documents/")

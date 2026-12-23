@@ -17,24 +17,33 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='LoginAudit',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
                 ('ip_address', models.GenericIPAddressField()),
                 ('timestamp', models.DateTimeField(auto_now_add=True)),
                 ('success', models.BooleanField()),
                 ('user_agent', models.CharField(blank=True, max_length=255)),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                ('user', models.ForeignKey(
+                    on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
         ),
         migrations.CreateModel(
             name='UserProfile',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('role', models.CharField(choices=[('safety_specialist', 'Специалист ОТ'), ('engineer', 'Инженер'), ('observer', 'Наблюдатель'), ('admin', 'Администратор')], default='observer', max_length=20, verbose_name='Роль')),
-                ('public_key', models.TextField(blank=True, null=True, verbose_name='Публичный ключ (PEM format)')),
-                ('auth_token_hash', models.CharField(blank=True, max_length=255, null=True, verbose_name='Хэш токена аутентификации')),
-                ('auth_token_issued_at', models.DateTimeField(blank=True, null=True, verbose_name='Время выдачи токена')),
-                ('auth_token_valid_until', models.DateTimeField(blank=True, null=True, verbose_name='Срок действия токена')),
-                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='profile', to=settings.AUTH_USER_MODEL)),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('role', models.CharField(choices=[('safety_specialist', 'Специалист ОТ'), ('engineer', 'Инженер'), (
+                    'observer', 'Наблюдатель'), ('admin', 'Администратор')], default='observer', max_length=20, verbose_name='Роль')),
+                ('public_key', models.TextField(blank=True, null=True,
+                 verbose_name='Публичный ключ (PEM format)')),
+                ('auth_token_hash', models.CharField(blank=True, max_length=255,
+                 null=True, verbose_name='Хэш токена аутентификации')),
+                ('auth_token_issued_at', models.DateTimeField(
+                    blank=True, null=True, verbose_name='Время выдачи токена')),
+                ('auth_token_valid_until', models.DateTimeField(
+                    blank=True, null=True, verbose_name='Срок действия токена')),
+                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE,
+                 related_name='profile', to=settings.AUTH_USER_MODEL)),
             ],
         ),
     ]

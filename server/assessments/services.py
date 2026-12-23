@@ -16,7 +16,8 @@ def check_sout_deadlines():
             # Создаем уведомление, если такого еще нет (чтобы не спамить)
             Notification.objects.get_or_create(
                 message=msg,
-                defaults={'type': 'danger' if status != 'warning' else 'warning'}
+                defaults={'type': 'danger' if status !=
+                          'warning' else 'warning'}
             )
 
 
@@ -31,7 +32,8 @@ def export_sout_plan_to_excel():
     ).prefetch_related('sout_assessments').all()
 
     # Заголовки
-    headers = ['№ РМ', 'Площадка/Цех', 'Должность', 'Текущий статус', 'Срок следующей СОУТ']
+    headers = ['№ РМ', 'Площадка/Цех', 'Должность',
+               'Текущий статус', 'Срок следующей СОУТ']
     ws.append(headers)
 
     # Стилизация заголовков
@@ -58,7 +60,8 @@ def export_sout_plan_to_excel():
                 str(wp.site) if wp.site else "—",
                 str(wp.position),
                 status_map.get(status),
-                current.next_assessment_date.strftime('%d.%m.%Y') if current else "Требуется первичная"
+                current.next_assessment_date.strftime(
+                    '%d.%m.%Y') if current else "Требуется первичная"
             ])
 
     return wb

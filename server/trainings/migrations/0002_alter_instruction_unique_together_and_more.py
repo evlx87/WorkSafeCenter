@@ -13,7 +13,8 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AlterUniqueTogether(
             name='instruction',
-            unique_together={('employee', 'instruction_type', 'training_date')},
+            unique_together={
+                ('employee', 'instruction_type', 'training_date')},
         ),
         migrations.AlterUniqueTogether(
             name='training',

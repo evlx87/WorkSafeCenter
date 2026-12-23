@@ -86,7 +86,8 @@ class HealthzTests(TestCase):
                 response = views.healthz(request)
             self.assertIn('Проверка готовности', '\n'.join(captured.output))
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(json.loads(response.content), {'status': 'unavailable'})
+        self.assertEqual(json.loads(response.content),
+                         {'status': 'unavailable'})
         self.assertNotIn('secret dsn', response.content.decode())
         self.assertEqual(response['Cache-Control'], 'no-store')
 
@@ -141,7 +142,8 @@ class ProductionSettingsTests(SimpleTestCase):
     def test_https_mode_rejects_http_origins(self):
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / 'http.env'
-            _write_prod_env(env_file, CSRF_TRUSTED_ORIGINS='http://wsc.example.org')
+            _write_prod_env(
+                env_file, CSRF_TRUSTED_ORIGINS='http://wsc.example.org')
             result = _run_python('import config.settings', env_file=env_file)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('HTTPS_READY', result.stderr)

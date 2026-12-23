@@ -117,7 +117,8 @@ class MiddlewareApiPassthroughTests(SimpleTestCase):
         self.assertEqual(response.content, b'PASSED')
 
     def test_other_accounts_route_still_redirects(self):
-        response = self.middleware(self._anonymous_request('/accounts/profile/'))
+        response = self.middleware(
+            self._anonymous_request('/accounts/profile/'))
         self.assertEqual(response.status_code, 302)
         self.assertIn('/accounts/login/?next=', response['Location'])
 

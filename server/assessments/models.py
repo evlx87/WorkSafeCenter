@@ -90,7 +90,8 @@ class SOUTAssessment(models.Model):
     def save(self, *args, **kwargs):
         # Автоматический расчет следующей даты (точно через 5 лет)
         if not self.next_assessment_date and self.assessment_date:
-            self.next_assessment_date = self.assessment_date + relativedelta(years=5)
+            self.next_assessment_date = self.assessment_date + \
+                relativedelta(years=5)
         super().save(*args, **kwargs)
 
     class Meta:

@@ -12,10 +12,14 @@ from accounts.models import (
 
 class AccessTests(TestCase):
     def setUp(self):
-        self.admin = User.objects.create_superuser('admin', 'admin@example.com', 'pass')
-        self.specialist = User.objects.create_user('spec', 'spec@example.com', 'pass')
-        self.engineer = User.objects.create_user('eng', 'eng@example.com', 'pass')
-        self.observer = User.objects.create_user('obs', 'obs@example.com', 'pass')
+        self.admin = User.objects.create_superuser(
+            'admin', 'admin@example.com', 'pass')
+        self.specialist = User.objects.create_user(
+            'spec', 'spec@example.com', 'pass')
+        self.engineer = User.objects.create_user(
+            'eng', 'eng@example.com', 'pass')
+        self.observer = User.objects.create_user(
+            'obs', 'obs@example.com', 'pass')
         assign_role(self.specialist, ROLE_SPECIALIST)
         assign_role(self.engineer, ROLE_ENGINEER)
         assign_role(self.observer, ROLE_OBSERVER)
@@ -35,7 +39,8 @@ class AccessTests(TestCase):
         assign_role(self.engineer, ROLE_ADMIN)
         self.assertEqual(_role_from_user(self.engineer), ROLE_ADMIN)
         self.assertFalse(self.engineer.groups.filter(name='Инженер').exists())
-        self.assertTrue(self.engineer.groups.filter(name='Администратор').exists())
+        self.assertTrue(self.engineer.groups.filter(
+            name='Администратор').exists())
 
     def test_role_required_allows_allowed_role(self):
         @role_required(ROLE_SPECIALIST)
@@ -65,11 +70,13 @@ class AccessTests(TestCase):
         def view(request):
             return 'ok'
 
-        response = view(self.fake_request(AnonymousUser(), '/reports/overdue-trainings/?format=pdf'))
+        response = view(self.fake_request(AnonymousUser(),
+                        '/reports/overdue-trainings/?format=pdf'))
         self.assertEqual(response.status_code, 302)
         parts = urlsplit(response.url)
         self.assertEqual(parts.path, '/accounts/login/')
-        self.assertEqual(parse_qs(parts.query), {'next': ['/reports/overdue-trainings/?format=pdf']})
+        self.assertEqual(parse_qs(parts.query), {
+                         'next': ['/reports/overdue-trainings/?format=pdf']})
 
     def test_role_required_observer_gets_403_not_redirect(self):
         response = self.client.get('/reports/', HTTP_HOST='localhost')
@@ -91,17 +98,20 @@ class AccessTests(TestCase):
         assign_role(user, ROLE_ENGINEER)
         user.refresh_from_db()
         self.assertEqual(user.profile.role, ROLE_ENGINEER)
-        self.assertEqual(list(user.groups.values_list('name', flat=True)), ['Инженер'])
+        self.assertEqual(
+            list(user.groups.values_list('name', flat=True)), ['Инженер'])
         assign_role(user, ROLE_ADMIN)
         self.assertEqual(UserProfile.objects.get(user=user).role, ROLE_ADMIN)
-        self.assertEqual(list(user.groups.values_list('name', flat=True)), ['Администратор'])
+        self.assertEqual(list(user.groups.values_list(
+            'name', flat=True)), ['Администратор'])
 
     def test_assign_role_rejects_unknown_role_without_changes(self):
         with self.assertRaises(ValueError):
             assign_role(self.observer, 'superuser')
         self.observer.refresh_from_db()
         self.assertEqual(self.observer.profile.role, ROLE_OBSERVER)
-        self.assertEqual(list(self.observer.groups.values_list('name', flat=True)), ['Наблюдатель'])
+        self.assertEqual(list(self.observer.groups.values_list(
+            'name', flat=True)), ['Наблюдатель'])
 
     def fake_request(self, user, path='/reports/'):
         request = RequestFactory().get(path)

@@ -61,7 +61,8 @@ def validate_production_settings():
         'DB_HOST': os.getenv('DB_HOST'),  # noqa: F405
         'DB_PORT': os.getenv('DB_PORT'),  # noqa: F405
     }
-    missing_db = sorted(name for name, value in required_db.items() if not value)
+    missing_db = sorted(
+        name for name, value in required_db.items() if not value)
     if (missing_db
             or os.getenv('DB_ENGINE') != 'django.db.backends.postgresql'):  # noqa: F405
         raise ImproperlyConfigured(

@@ -47,7 +47,8 @@ def _login_audit(request, form, user, phase, detail=''):
         '[login_audit] phase=%s user=%s origin=%s referer=%s host=%s secure=%s '
         'csrf_cookie=%s csrf_field=%s form_valid=%s auth_result=%s detail=%s',
         phase,
-        (form.data.get('username') if form and hasattr(form, 'data') and form.data else ''),
+        (form.data.get('username') if form and hasattr(
+            form, 'data') and form.data else ''),
         req.get('HTTP_ORIGIN', '-'),
         (req.get('HTTP_REFERER', '-') or '-')[:120],
         request.get_host(),
@@ -86,19 +87,24 @@ def login_view(request):
                     return redirect(next_url)
                 return redirect('index')
             else:
-                _login_audit(request, form, None, 'auth_failed', 'authenticate returned None (пароль/2FA-файл)')
+                _login_audit(request, form, None, 'auth_failed',
+                             'authenticate returned None (пароль/2FA-файл)')
                 form.add_error(None, "Ошибка: неверные данные или файл-ключ")
         else:
-            errs = '; '.join([f'{k}: {v[0]}' for k, v in (form.errors or {}).items()])
-            _login_audit(request, form, None, 'form_invalid', errs or 'form.is_valid()=False')
+            errs = '; '.join(
+                [f'{k}: {v[0]}' for k, v in (form.errors or {}).items()])
+            _login_audit(request, form, None, 'form_invalid',
+                         errs or 'form.is_valid()=False')
             if not form.is_bound or not errs:
                 # Пустой POST/битая форма — CSRF-проверка в Django 5 делает это до is_valid:
                 # логируем отдельный признак, чтобы отличить «форма не прошла CSRF» от «поля пустые».
-                _login_audit(request, form, None, 'csrf_check_failed', _csrf_failure_detail(request, form))
+                _login_audit(request, form, None, 'csrf_check_failed',
+                             _csrf_failure_detail(request, form))
     else:
         form = LoginForm()
     next_url = request.GET.get('next', '')
-    response = render(request, 'accounts/login.html', {'form': form, 'next': next_url})
+    response = render(request, 'accounts/login.html',
+                      {'form': form, 'next': next_url})
     # Если на GET не выставился csrf-cookie (Secure-флаг/сеть) — это видно в логе до POST:
     _login_audit(request, form, None, 'got_GET', 'GET login page rendered')
     return response

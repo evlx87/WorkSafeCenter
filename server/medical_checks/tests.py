@@ -10,9 +10,11 @@ from organization.models import Department, Position
 
 class MedicalChecksModelsTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_superuser("admin", "admin@example.com", "pass")
+        self.user = User.objects.create_superuser(
+            "admin", "admin@example.com", "pass")
         department = Department.objects.create(name=f"Отдел {uuid.uuid4()}")
-        position = Position.objects.create(name=f"Инженер {uuid.uuid4()}", department=department)
+        position = Position.objects.create(
+            name=f"Инженер {uuid.uuid4()}", department=department)
         self.employee = Employee.objects.create(
             first_name="Мария",
             last_name="Медик",
@@ -37,6 +39,6 @@ class MedicalChecksModelsTests(TestCase):
         from django.urls import reverse
 
         self.client.force_login(self.user)
-        response = self.client.get(reverse("medical_checks:medical_check_list"))
+        response = self.client.get(
+            reverse("medical_checks:medical_check_list"))
         self.assertEqual(response.status_code, 200)
-

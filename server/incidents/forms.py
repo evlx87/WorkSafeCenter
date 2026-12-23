@@ -24,6 +24,9 @@ class IncidentForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['employee'].empty_label = "Выберите сотрудника"
         self.fields['employee'].widget.attrs.update({'class': 'form-control'})
-        self.fields['incident_date'].widget.attrs.update({'class': 'form-control'})
-        self.fields['description'].widget.attrs.update({'class': 'form-control'})
-        self.fields['actions_taken'].widget.attrs.update({'class': 'form-control'})
+        self.fields['incident_date'].widget.attrs.update(
+            {'class': 'form-control'})
+        self.fields['description'].widget.attrs.update(
+            {'class': 'form-control'})
+        self.fields['actions_taken'].widget.attrs.update(
+            {'class': 'form-control'})

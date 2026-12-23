@@ -172,7 +172,8 @@ def _assert_no_external_resources(html):
 def _assert_no_emoji(html):
     for ch in html:
         if ord(ch) > 0x1F000:
-            raise AssertionError(f"Найден эмодзи-символ U+{ord(ch):04X} в HTML")
+            raise AssertionError(
+                f"Найден эмодзи-символ U+{ord(ch):04X} в HTML")
 
 
 class ReportAccessPolicyTests(TestCase):
@@ -185,11 +186,14 @@ class ReportAccessPolicyTests(TestCase):
         cls.employee = _employee()
         cls.users = {}
         for role in (ROLE_SPECIALIST, ROLE_ENGINEER, ROLE_ADMIN, ROLE_OBSERVER):
-            user = User.objects.create_user(f"policy_{role}", password="test-only")
+            user = User.objects.create_user(
+                f"policy_{role}", password="test-only")
             assign_role(user, role)
             cls.users[role] = user
-        cls.no_role = User.objects.create_user("policy_no_role", password="test-only")
-        cls.admin = User.objects.create_superuser("policy_super", "super@example.com", "test-only")
+        cls.no_role = User.objects.create_user(
+            "policy_no_role", password="test-only")
+        cls.admin = User.objects.create_superuser(
+            "policy_super", "super@example.com", "test-only")
 
     def report_paths(self):
         from django.urls import URLPattern
@@ -210,7 +214,8 @@ class ReportAccessPolicyTests(TestCase):
             with self.subTest(path=path):
                 response = self.client.get(path, HTTP_HOST='localhost')
                 self.assertEqual(response.status_code, 302)
-                self.assertEqual(response['Location'], '/accounts/login/?' + urlencode({'next': path}))
+                self.assertEqual(
+                    response['Location'], '/accounts/login/?' + urlencode({'next': path}))
 
     def test_observer_and_unassigned_user_denied_for_every_route(self):
         for user in (self.users[ROLE_OBSERVER], self.no_role):
@@ -221,7 +226,8 @@ class ReportAccessPolicyTests(TestCase):
                     self.assertEqual(response.status_code, 403)
 
     def test_allowed_roles_and_superuser_pass_authorization(self):
-        users = [self.users[role] for role in self.allowed_roles] + [self.admin]
+        users = [self.users[role]
+                 for role in self.allowed_roles] + [self.admin]
         for user in users:
             self.client.force_login(user)
             for path in self.report_paths():
@@ -232,10 +238,12 @@ class ReportAccessPolicyTests(TestCase):
     def test_check_order_keeps_filters_in_next_and_gates_class_views(self):
         path = '/reports/training-plan/?format=pdf&horizon=3'
         response = self.client.get(path, HTTP_HOST='localhost')
-        self.assertEqual(response['Location'], '/accounts/login/?' + urlencode({'next': path}))
+        self.assertEqual(
+            response['Location'], '/accounts/login/?' + urlencode({'next': path}))
         self.client.force_login(self.users[ROLE_OBSERVER])
         self.assertEqual(self.client.get(path).status_code, 403)
-        self.assertEqual(self.client.post('/reports/compliance/').status_code, 403)
+        self.assertEqual(self.client.post(
+            '/reports/compliance/').status_code, 403)
 
     def test_404_inside_report_not_bypassing_roles(self):
         from reports.views import ComplianceReportView
@@ -258,9 +266,11 @@ class ReportAccessPolicyTests(TestCase):
         self.assertIn('href="/reports/"', html)
         self.assertIn('href="/reports/compliance/"', html)
 
+
 class ReportsViewsTests(TestCase):
     def setUp(self):
-        self.specialist = User.objects.create_user("report_spec", password="test-only")
+        self.specialist = User.objects.create_user(
+            "report_spec", password="test-only")
         assign_role(self.specialist, ROLE_SPECIALIST)
         self.client.force_login(self.specialist)
 
@@ -288,7 +298,8 @@ class ReportsViewsTests(TestCase):
         self.assertNotIn('href="#"', html)
 
     def test_overdue_medical_checks_report(self):
-        response = self.client.get(reverse("reports:overdue_medical_checks_report"))
+        response = self.client.get(
+            reverse("reports:overdue_medical_checks_report"))
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         _assert_no_external_resources(html)
@@ -297,7 +308,8 @@ class ReportsViewsTests(TestCase):
         self.assertIn("reports.css", html)
 
     def test_incident_statistics_report(self):
-        response = self.client.get(reverse("reports:incident_statistics_report"))
+        response = self.client.get(
+            reverse("reports:incident_statistics_report"))
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         _assert_no_external_resources(html)
@@ -322,19 +334,25 @@ class ReportsViewsTests(TestCase):
         program = _program(category=category)
         employee = _employee()
         _training(employee, program, date(2025, 1, 1), date(2025, 6, 1))
-        response = self.client.get(reverse("reports:training_plan_report"), {"program": str(program.pk)})
+        response = self.client.get(reverse("reports:training_plan_report"), {
+                                   "program": str(program.pk)})
         self.assertEqual(response.status_code, 200)
-        response = self.client.get(reverse("reports:training_plan_report"), {"category": "SAFETY"})
+        response = self.client.get(reverse("reports:training_plan_report"), {
+                                   "category": "SAFETY"})
         self.assertEqual(response.status_code, 200)
-        response = self.client.get(reverse("reports:training_plan_report"), {"horizon": "3"})
+        response = self.client.get(
+            reverse("reports:training_plan_report"), {"horizon": "3"})
         self.assertEqual(response.status_code, 200)
-        response = self.client.get(reverse("reports:training_plan_report"), {"horizon": "12"})
+        response = self.client.get(
+            reverse("reports:training_plan_report"), {"horizon": "12"})
         self.assertEqual(response.status_code, 200)
-        response = self.client.get(reverse("reports:training_plan_report"), {"horizon": "abc"})
+        response = self.client.get(
+            reverse("reports:training_plan_report"), {"horizon": "abc"})
         self.assertEqual(response.status_code, 200)
 
     def test_training_plan_report_invalid_program_404(self):
-        response = self.client.get(reverse("reports:training_plan_report"), {"program": "999999"})
+        response = self.client.get(
+            reverse("reports:training_plan_report"), {"program": "999999"})
         self.assertEqual(response.status_code, 404)
 
     def test_sout_report(self):
@@ -374,12 +392,14 @@ class ReportsViewsTests(TestCase):
         self.assertIn("reports.css", html)
 
     def test_compliance_report_404(self):
-        response = self.client.get(reverse("reports:compliance_report", kwargs={"employee_pk": 999999}))
+        response = self.client.get(
+            reverse("reports:compliance_report", kwargs={"employee_pk": 999999}))
         self.assertEqual(response.status_code, 404)
 
     def test_compliance_report(self):
         employee = _employee()
-        response = self.client.get(reverse("reports:compliance_report", kwargs={"employee_pk": employee.pk}))
+        response = self.client.get(
+            reverse("reports:compliance_report", kwargs={"employee_pk": employee.pk}))
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         _assert_no_external_resources(html)
@@ -390,7 +410,8 @@ class ReportsViewsTests(TestCase):
 
 class ReportsExportTests(TestCase):
     def setUp(self):
-        self.specialist = User.objects.create_user("export_spec", password="test-only")
+        self.specialist = User.objects.create_user(
+            "export_spec", password="test-only")
         assign_role(self.specialist, ROLE_SPECIALIST)
         self.client.force_login(self.specialist)
 
@@ -400,7 +421,8 @@ class ReportsExportTests(TestCase):
     def test_overdue_trainings_export_xlsx(self):
         response = self._export("overdue_trainings_export", "xlsx")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertEqual(
+            response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         self.assertIn("attachment", response["Content-Disposition"])
         self.assertIn("overdue-trainings-", response["Content-Disposition"])
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
@@ -431,17 +453,21 @@ class ReportsExportTests(TestCase):
     def test_training_plan_export_default_xlsx(self):
         response = self.client.get(reverse("reports:training_plan_export"))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertEqual(
+            response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
     def test_training_plan_export_pdf(self):
-        response = self.client.get(reverse("reports:training_plan_export"), {"format": "pdf"})
+        response = self.client.get(
+            reverse("reports:training_plan_export"), {"format": "pdf"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/pdf")
 
     def test_training_plan_export_invalid_format(self):
-        response = self.client.get(reverse("reports:training_plan_export"), {"format": "csv"})
+        response = self.client.get(
+            reverse("reports:training_plan_export"), {"format": "csv"})
         self.assertEqual(response.status_code, 400)
-        self.assertIn("Неподдерживаемый формат экспорта", response.content.decode())
+        self.assertIn("Неподдерживаемый формат экспорта",
+                      response.content.decode())
 
     def test_sout_export(self):
         for fmt in ("xlsx", "pdf"):
@@ -470,7 +496,8 @@ class ReportsExportTests(TestCase):
     def test_compliance_employee_export(self):
         employee = _employee()
         for fmt in ("xlsx", "pdf"):
-            response = self._export("compliance_employee_export", employee.pk, fmt)
+            response = self._export(
+                "compliance_employee_export", employee.pk, fmt)
             self.assertEqual(response.status_code, 200)
 
     def test_invalid_format_400(self):
@@ -596,14 +623,21 @@ class ServicesTests(TestCase):
 
         today = date(2025, 1, 1)
         self.assertEqual(_calculate_priority(None, None, None, today), 2)
-        self.assertEqual(_calculate_priority(None, None, today - timedelta(days=1), today), 1)
+        self.assertEqual(_calculate_priority(
+            None, None, today - timedelta(days=1), today), 1)
         self.assertEqual(_calculate_priority(None, None, today, today), 2)
-        self.assertEqual(_calculate_priority(None, None, today + timedelta(days=30), today), 2)
-        self.assertEqual(_calculate_priority(None, None, today + timedelta(days=31), today), 3)
-        self.assertEqual(_calculate_priority(None, None, today + timedelta(days=60), today), 3)
-        self.assertEqual(_calculate_priority(None, None, today + timedelta(days=61), today), 4)
-        self.assertEqual(_calculate_priority(None, None, today + timedelta(days=90), today), 4)
-        self.assertEqual(_calculate_priority(None, None, today + timedelta(days=91), today), 5)
+        self.assertEqual(_calculate_priority(
+            None, None, today + timedelta(days=30), today), 2)
+        self.assertEqual(_calculate_priority(
+            None, None, today + timedelta(days=31), today), 3)
+        self.assertEqual(_calculate_priority(
+            None, None, today + timedelta(days=60), today), 3)
+        self.assertEqual(_calculate_priority(
+            None, None, today + timedelta(days=61), today), 4)
+        self.assertEqual(_calculate_priority(
+            None, None, today + timedelta(days=90), today), 4)
+        self.assertEqual(_calculate_priority(
+            None, None, today + timedelta(days=91), today), 5)
 
     def test_overdue_trainings_boundaries(self):
         from reports.services import get_overdue_trainings
@@ -612,11 +646,14 @@ class ServicesTests(TestCase):
         employee = _employee()
         instruction_type = _instruction_type()
         # Просрочен: next_training_date = today - 1 (автопересчёт из training_date + 12 мес).
-        _instruction(employee, instruction_type, today - timedelta(days=1) - relativedelta(months=12))
+        _instruction(employee, instruction_type, today -
+                     timedelta(days=1) - relativedelta(months=12))
         # Истекает сегодня: next_training_date = today.
-        _instruction(employee, instruction_type, today - relativedelta(months=12))
+        _instruction(employee, instruction_type,
+                     today - relativedelta(months=12))
         # Истекает через 30 дней: next_training_date = today + 30.
-        _instruction(employee, instruction_type, today + timedelta(days=30) - relativedelta(months=12))
+        _instruction(employee, instruction_type, today +
+                     timedelta(days=30) - relativedelta(months=12))
         report = get_overdue_trainings(today=today)
         self.assertEqual(report["stats"]["total"], 3)
         self.assertEqual(report["stats"]["expired_count"], 1)
@@ -630,7 +667,8 @@ class ServicesTests(TestCase):
         today = date(2025, 1, 1)
         employee = _employee()
         instruction_type = _instruction_type()
-        _instruction(employee, instruction_type, today + timedelta(days=31) - relativedelta(months=12))
+        _instruction(employee, instruction_type, today +
+                     timedelta(days=31) - relativedelta(months=12))
         report = get_overdue_trainings(today=today)
         self.assertEqual(report["stats"]["total"], 0)
 
@@ -639,10 +677,12 @@ class ServicesTests(TestCase):
 
         today = date(2025, 1, 1)
         employee = _employee()
-        _medical_check(employee, today - timedelta(days=400), today - timedelta(days=1))
+        _medical_check(employee, today - timedelta(days=400),
+                       today - timedelta(days=1))
         # employee+check_date уникальны (unique_together) — разные даты, не дубли
         _medical_check(employee, today - timedelta(days=399), today)
-        _medical_check(employee, today - timedelta(days=398), today + timedelta(days=30))
+        _medical_check(employee, today - timedelta(days=398),
+                       today + timedelta(days=30))
         report = get_overdue_medical_checks(today=today)
         self.assertEqual(report["stats"]["total"], 3)
         self.assertEqual(report["stats"]["expired_count"], 1)
@@ -653,9 +693,12 @@ class ServicesTests(TestCase):
 
         today = date(2025, 1, 1)
         employee = _employee()
-        Incident.objects.create(employee=employee, incident_type="ACCIDENT", incident_date="2025-03-01 10:00:00", description="ДТП")
-        Incident.objects.create(employee=employee, incident_type="ACCIDENT", incident_date="2025-03-02 10:00:00", description="Падение")
-        Incident.objects.create(employee=employee, incident_type="MICROTRAUMA", incident_date="2025-03-03 10:00:00", description="Порез")
+        Incident.objects.create(employee=employee, incident_type="ACCIDENT",
+                                incident_date="2025-03-01 10:00:00", description="ДТП")
+        Incident.objects.create(employee=employee, incident_type="ACCIDENT",
+                                incident_date="2025-03-02 10:00:00", description="Падение")
+        Incident.objects.create(employee=employee, incident_type="MICROTRAUMA",
+                                incident_date="2025-03-03 10:00:00", description="Порез")
         report = get_incident_statistics(today=today)
         self.assertEqual(report["total"], 3)
         self.assertEqual(report["stats"]["types_count"], 2)
@@ -681,15 +724,18 @@ class ServicesTests(TestCase):
         workplace_warning = _workplace(number="РМ-3")
         workplace_valid = _workplace(number="РМ-4")
         SOUTAssessment.objects.create(
-            workplace=workplace_expired, assessment_date=today - timedelta(days=400),
+            workplace=workplace_expired, assessment_date=today -
+            timedelta(days=400),
             next_assessment_date=today - timedelta(days=1), class_conditions="3.1", report_number="ОТ-1",
         )
         SOUTAssessment.objects.create(
-            workplace=workplace_warning, assessment_date=today - timedelta(days=100),
+            workplace=workplace_warning, assessment_date=today -
+            timedelta(days=100),
             next_assessment_date=today + timedelta(days=90), class_conditions="2", report_number="ОТ-2",
         )
         SOUTAssessment.objects.create(
-            workplace=workplace_valid, assessment_date=today - timedelta(days=100),
+            workplace=workplace_valid, assessment_date=today -
+            timedelta(days=100),
             next_assessment_date=today + timedelta(days=91), class_conditions="1", report_number="ОТ-3",
         )
         report = get_sout_report(today=today)
@@ -709,11 +755,16 @@ class ServicesTests(TestCase):
 
         today = date(2025, 1, 1)
         category = Category.objects.create(name="FIRE")
-        Document.objects.create(title=_unique("Приказ №1"), document_type="ORDER", end_date=today - timedelta(days=1))
-        Document.objects.create(title=_unique("Инструкция №1"), document_type="INSTRUCTION", category=category, end_date=today)
-        Document.objects.create(title=_unique("ЛНА №1"), document_type="LOCAL", end_date=today + timedelta(days=30))
-        Document.objects.create(title=_unique("ЛНА №2"), document_type="LOCAL", end_date=today + timedelta(days=31))
-        Document.objects.create(title=_unique("Бессрочный"), document_type="FEDERAL")
+        Document.objects.create(title=_unique(
+            "Приказ №1"), document_type="ORDER", end_date=today - timedelta(days=1))
+        Document.objects.create(title=_unique(
+            "Инструкция №1"), document_type="INSTRUCTION", category=category, end_date=today)
+        Document.objects.create(title=_unique(
+            "ЛНА №1"), document_type="LOCAL", end_date=today + timedelta(days=30))
+        Document.objects.create(title=_unique(
+            "ЛНА №2"), document_type="LOCAL", end_date=today + timedelta(days=31))
+        Document.objects.create(title=_unique(
+            "Бессрочный"), document_type="FEDERAL")
         report = get_documents_report(today=today)
         self.assertEqual(report["stats"]["total"], 5)
         self.assertEqual(report["stats"]["expired"], 1)
@@ -727,7 +778,8 @@ class ServicesTests(TestCase):
         today = date(2025, 1, 1)
         category = Category.objects.create(name="FIRE")
         created_title = _unique("Приказ ПБ")
-        Document.objects.create(title=created_title, document_type="ORDER", category=category)
+        Document.objects.create(title=created_title,
+                                document_type="ORDER", category=category)
         report = get_documents_report(today=today)
         titles = {item.title: item.category for item in report["items"]}
         self.assertEqual(titles[created_title], "Пожарная безопасность")
@@ -737,8 +789,10 @@ class ServicesTests(TestCase):
 
         today = date(2025, 1, 1)
         workplace = _workplace()
-        RiskAssessment.objects.create(workplace=workplace, hazard_source=_unique("Шум"), event_description="Шум", risk_level="low", control_measures="СИЗ")
-        RiskAssessment.objects.create(workplace=workplace, hazard_source=_unique("Падение"), event_description="Падение", risk_level="high", control_measures="Ограждение")
+        RiskAssessment.objects.create(workplace=workplace, hazard_source=_unique(
+            "Шум"), event_description="Шум", risk_level="low", control_measures="СИЗ")
+        RiskAssessment.objects.create(workplace=workplace, hazard_source=_unique(
+            "Падение"), event_description="Падение", risk_level="high", control_measures="Ограждение")
         report = get_risks_report(today=today)
         self.assertEqual(report["stats"]["total"], 2)
         self.assertEqual(report["stats"]["workplaces"], 1)
@@ -752,7 +806,8 @@ class ServicesTests(TestCase):
         employee = _employee()
         _program(is_mandatory=True)
         _instruction_type()
-        _medical_check(employee, today - timedelta(days=400), today - timedelta(days=1))
+        _medical_check(employee, today - timedelta(days=400),
+                       today - timedelta(days=1))
         overview = get_reports_overview(today=today)
         self.assertGreaterEqual(overview["overdue_count"], 1)
         self.assertEqual(overview["total_employees_count"], 1)
@@ -764,7 +819,8 @@ class ServicesTests(TestCase):
         category = _category()
         program = _program(category=category, frequency_months=12)
         employee = _employee()
-        _training(employee, program, today - relativedelta(years=1) - timedelta(days=1), today - timedelta(days=1))
+        _training(employee, program, today - relativedelta(years=1) -
+                  timedelta(days=1), today - timedelta(days=1))
         plan = get_training_plan({"program": str(program.pk)}, today=today)
         self.assertEqual(plan["selected_program"].pk, program.pk)
         self.assertEqual(plan["planning_horizon_months"], 6)
@@ -789,12 +845,14 @@ class ServicesTests(TestCase):
         _program(is_mandatory=True)
         report = get_compliance_dashboard(today=today)
         self.assertEqual(report["total_employees"], 1)
-        self.assertEqual(report["compliant_count"] + report["violations_count"] + report["warnings_count"], 1)
+        self.assertEqual(report["compliant_count"] +
+                         report["violations_count"] + report["warnings_count"], 1)
 
     def test_compliance_employee_none(self):
         from reports.services import get_compliance_employee
 
-        self.assertIsNone(get_compliance_employee(999999, today=date(2025, 1, 1)))
+        self.assertIsNone(get_compliance_employee(
+            999999, today=date(2025, 1, 1)))
 
     def test_compliance_employee_data(self):
         from reports.services import get_compliance_employee
@@ -846,11 +904,14 @@ class OrganizationSafetyInfoTests(TestCase):
 
 class TrainingPlanExportFiltersTests(TestCase):
     def setUp(self):
-        self.specialist = User.objects.create_user("filtered_export_spec", password="test-only")
+        self.specialist = User.objects.create_user(
+            "filtered_export_spec", password="test-only")
         assign_role(self.specialist, ROLE_SPECIALIST)
         self.client.force_login(self.specialist)
 
     def test_export_keeps_filters_in_filename(self):
-        response = self.client.get(reverse("reports:training_plan_export"), {"format": "xlsx", "horizon": "3"})
+        response = self.client.get(reverse("reports:training_plan_export"), {
+                                   "format": "xlsx", "horizon": "3"})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertEqual(
+            response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

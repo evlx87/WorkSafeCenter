@@ -35,7 +35,8 @@ class WorkplaceUpdateView(UpdateView):
 
 class SOUTUpdateView(UpdateView):
     model = SOUTAssessment
-    fields = ['assessment_date', 'next_assessment_date', 'class_conditions', 'report_number', 'file']
+    fields = ['assessment_date', 'next_assessment_date',
+              'class_conditions', 'report_number', 'file']
     template_name = 'assessments/sout_form.html'
 
     def get_success_url(self):
@@ -87,7 +88,8 @@ class SOUTDashboardView(TemplateView):
 
 def export_sout_excel_view(request):
     wb = export_sout_plan_to_excel()
-    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     response['Content-Disposition'] = f'attachment; filename=sout_plan_{timezone.now().date()}.xlsx'
     wb.save(response)
     return response

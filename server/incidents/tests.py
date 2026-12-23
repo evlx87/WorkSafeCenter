@@ -10,7 +10,8 @@ from organization.models import Department, Position
 class IncidentsModelsTests(TestCase):
     def setUp(self):
         department = Department.objects.create(name=f"Отдел {uuid.uuid4()}")
-        position = Position.objects.create(name=f"Инженер {uuid.uuid4()}", department=department)
+        position = Position.objects.create(
+            name=f"Инженер {uuid.uuid4()}", department=department)
         self.employee = Employee.objects.create(
             first_name="Иван",
             last_name="Тестов",

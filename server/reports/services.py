@@ -81,10 +81,13 @@ def get_reports_overview(today: date | None = None) -> dict[str, Any]:
     инструктажей и медосмотров у активных сотрудников.
     """
     today = _resolve_today(today)
-    active_employees = Employee.objects.filter(is_active=True, termination_date__isnull=True)
+    active_employees = Employee.objects.filter(
+        is_active=True, termination_date__isnull=True)
     overdue_count = (
-        Training.objects.filter(employee__in=active_employees, next_training_date__lt=today).count()
-        + Instruction.objects.filter(employee__in=active_employees, next_training_date__lt=today).count()
+        Training.objects.filter(
+            employee__in=active_employees, next_training_date__lt=today).count()
+        + Instruction.objects.filter(employee__in=active_employees,
+                                     next_training_date__lt=today).count()
         + MedicalCheck.objects.filter(
             employee__in=active_employees, next_check_date__lt=today
         ).count()
@@ -108,10 +111,12 @@ def get_reports_overview(today: date | None = None) -> dict[str, Any]:
         ).values('check_date__month').annotate(count=Count('id')).values_list('check_date__month', 'count')
     )
     risk_levels = dict(
-        RiskAssessment.objects.values('risk_level').annotate(count=Count('id')).values_list('risk_level', 'count')
+        RiskAssessment.objects.values('risk_level').annotate(
+            count=Count('id')).values_list('risk_level', 'count')
     )
     sout_statuses = dict(
-        SOUTAssessment.objects.values('status').annotate(count=Count('id')).values_list('status', 'count') if False else {}
+        SOUTAssessment.objects.values('status').annotate(
+            count=Count('id')).values_list('status', 'count') if False else {}
     )
     # Распределение статусов СОУТ: у рабочего места без оценки — not_conducted,
     # у оценки — вычисляемый sout_status(next_assessment_date, today) в шаблоне;
@@ -340,7 +345,8 @@ def get_sout_report(today: date | None = None) -> dict[str, Any]:
         'position__name', 'number', 'pk'
     )
     items = []
-    stats = {'total': 0, 'not_conducted': 0, 'expired': 0, 'warning': 0, 'valid': 0}
+    stats = {'total': 0, 'not_conducted': 0,
+             'expired': 0, 'warning': 0, 'valid': 0}
     for workplace in workplaces:
         sout = getattr(workplace, 'sout', None)
         if sout is None:
@@ -409,7 +415,8 @@ def get_documents_report(today: date | None = None) -> dict[str, Any]:
         'title', 'pk'
     )
     items = []
-    stats = {'total': 0, 'expired': 0, 'expiring': 0, 'valid': 0, 'indefinite': 0}
+    stats = {'total': 0, 'expired': 0,
+             'expiring': 0, 'valid': 0, 'indefinite': 0}
     for document in documents:
         status = _document_status(document.end_date, today)
         stats['total'] += 1
@@ -422,7 +429,8 @@ def get_documents_report(today: date | None = None) -> dict[str, Any]:
                 category=document.category.get_name_display() if document.category else '',
                 end_date=document.end_date,
                 upload_date=document.upload_date,
-                employee=employee_full_name(document.employee) if document.employee else '',
+                employee=employee_full_name(
+                    document.employee) if document.employee else '',
                 status=status,
                 status_label=DOCUMENT_STATUS_LABELS[status],
             )
@@ -592,7 +600,8 @@ def get_compliance_employee(employee_pk: Any, today: date | None = None) -> dict
     """Детальная проверка одного сотрудника. ``None`` — сотрудник не найден."""
     today = _resolve_today(today)
     employee = (
-        Employee.objects.select_related('position', 'department').filter(pk=employee_pk).first()
+        Employee.objects.select_related(
+            'position', 'department').filter(pk=employee_pk).first()
     )
     if employee is None:
         return None
@@ -659,7 +668,8 @@ def get_training_plan(params: Any = None, today: date | None = None) -> dict[str
     raw_program = str(params.get('program') or '').strip()
 
     categories = list(TrainingCategory.objects.filter(is_active=True))
-    programs_qs = TrainingProgram.objects.select_related('category').prefetch_related('target_positions')
+    programs_qs = TrainingProgram.objects.select_related(
+        'category').prefetch_related('target_positions')
     selected_program = None
     if raw_program:
         try:
@@ -689,7 +699,8 @@ def get_training_plan(params: Any = None, today: date | None = None) -> dict[str
             .order_by('employee_id', 'program_id', '-training_date', '-pk')
         )
         for training in trainings:
-            latest_trainings.setdefault((training.employee_id, training.program_id), training)
+            latest_trainings.setdefault(
+                (training.employee_id, training.program_id), training)
 
     horizon_date = today + relativedelta(months=planning_horizon_months)
     items: list[dict[str, Any]] = []

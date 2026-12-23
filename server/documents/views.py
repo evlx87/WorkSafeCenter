@@ -28,7 +28,8 @@ class DocumentListView(ListView):
         if group == 'federal':
             queryset = queryset.filter(document_type='FEDERAL')
         elif group == 'org':
-            queryset = queryset.filter(document_type__in=['LOCAL', 'ORDER', 'INSTRUCTION'])
+            queryset = queryset.filter(
+                document_type__in=['LOCAL', 'ORDER', 'INSTRUCTION'])
 
         return queryset
 
@@ -43,7 +44,8 @@ class DocumentListView(ListView):
 
 class DocumentCreateView(CreateView):
     model = Document
-    fields = ['title', 'document_type', 'category', 'file', 'external_link', 'end_date', 'employee']
+    fields = ['title', 'document_type', 'category',
+              'file', 'external_link', 'end_date', 'employee']
     template_name = 'documents/document_form.html'
     success_url = reverse_lazy('documents:documents_list')
 

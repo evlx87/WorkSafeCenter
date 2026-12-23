@@ -16,11 +16,16 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Department',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=200, unique=True, verbose_name='Название отдела')),
-                ('description', models.TextField(blank=True, verbose_name='Описание')),
-                ('head', models.ForeignKey(blank=True, limit_choices_to={'is_active': True}, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='headed_department', to='employees.employee', verbose_name='Руководитель')),
-                ('parent', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='children', to='organization.department', verbose_name='Вышестоящий отдел')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('name', models.CharField(max_length=200,
+                 unique=True, verbose_name='Название отдела')),
+                ('description', models.TextField(
+                    blank=True, verbose_name='Описание')),
+                ('head', models.ForeignKey(blank=True, limit_choices_to={
+                 'is_active': True}, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='headed_department', to='employees.employee', verbose_name='Руководитель')),
+                ('parent', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                 related_name='children', to='organization.department', verbose_name='Вышестоящий отдел')),
             ],
             options={
                 'verbose_name': 'Отдел',
@@ -31,17 +36,28 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='OrganizationSafetyInfo',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name_full', models.CharField(max_length=255, verbose_name='Полное наименование организации (по Уставу)')),
-                ('inn', models.CharField(blank=True, max_length=12, unique=True, verbose_name='ИНН')),
-                ('kpp', models.CharField(blank=True, default='', max_length=9, verbose_name='КПП')),
-                ('ogrn', models.CharField(blank=True, max_length=15, unique=True, verbose_name='ОГРН')),
-                ('address_legal', models.CharField(blank=True, max_length=255, verbose_name='Юридический адрес')),
-                ('director_position', models.CharField(default='Директор', max_length=100, verbose_name='Должность руководителя (напр., И.О. Директора)')),
-                ('contact_phone', models.CharField(blank=True, max_length=20, null=True, verbose_name='Контактный телефон')),
-                ('director', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='directed_organization', to='employees.employee', verbose_name='Руководитель (ФИО)')),
-                ('safety_committee_members', models.ManyToManyField(blank=True, related_name='safety_committee_membership', to='employees.employee', verbose_name='Состав комиссии по охране труда')),
-                ('safety_specialist', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='safety_specialist_for', to='employees.employee', verbose_name='Специалист по охране труда (ФИО)')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('name_full', models.CharField(max_length=255,
+                 verbose_name='Полное наименование организации (по Уставу)')),
+                ('inn', models.CharField(blank=True,
+                 max_length=12, unique=True, verbose_name='ИНН')),
+                ('kpp', models.CharField(blank=True,
+                 default='', max_length=9, verbose_name='КПП')),
+                ('ogrn', models.CharField(blank=True,
+                 max_length=15, unique=True, verbose_name='ОГРН')),
+                ('address_legal', models.CharField(blank=True,
+                 max_length=255, verbose_name='Юридический адрес')),
+                ('director_position', models.CharField(default='Директор', max_length=100,
+                 verbose_name='Должность руководителя (напр., И.О. Директора)')),
+                ('contact_phone', models.CharField(blank=True, max_length=20,
+                 null=True, verbose_name='Контактный телефон')),
+                ('director', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                 related_name='directed_organization', to='employees.employee', verbose_name='Руководитель (ФИО)')),
+                ('safety_committee_members', models.ManyToManyField(blank=True, related_name='safety_committee_membership',
+                 to='employees.employee', verbose_name='Состав комиссии по охране труда')),
+                ('safety_specialist', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
+                 related_name='safety_specialist_for', to='employees.employee', verbose_name='Специалист по охране труда (ФИО)')),
             ],
             options={
                 'verbose_name': 'Информация по ОТ организации',
@@ -51,10 +67,14 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Position',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=200, unique=True, verbose_name='Название должности')),
-                ('description', models.TextField(blank=True, verbose_name='Описание')),
-                ('department', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='organization.department', verbose_name='Отдел')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('name', models.CharField(max_length=200,
+                 unique=True, verbose_name='Название должности')),
+                ('description', models.TextField(
+                    blank=True, verbose_name='Описание')),
+                ('department', models.ForeignKey(blank=True, null=True,
+                 on_delete=django.db.models.deletion.SET_NULL, to='organization.department', verbose_name='Отдел')),
             ],
             options={
                 'verbose_name': 'Должность',
@@ -65,11 +85,16 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Site',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=200, verbose_name='Название площадки')),
-                ('address', models.CharField(max_length=255, verbose_name='Адрес площадки')),
-                ('ot_responsible_name', models.CharField(max_length=200, verbose_name='ФИО ответственного за ОТ на площадке')),
-                ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='sites', to='organization.organizationsafetyinfo', verbose_name='Организация')),
+                ('id', models.BigAutoField(auto_created=True,
+                 primary_key=True, serialize=False, verbose_name='ID')),
+                ('name', models.CharField(max_length=200,
+                 verbose_name='Название площадки')),
+                ('address', models.CharField(
+                    max_length=255, verbose_name='Адрес площадки')),
+                ('ot_responsible_name', models.CharField(max_length=200,
+                 verbose_name='ФИО ответственного за ОТ на площадке')),
+                ('organization', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE,
+                 related_name='sites', to='organization.organizationsafetyinfo', verbose_name='Организация')),
             ],
             options={
                 'verbose_name': 'Площадка',
