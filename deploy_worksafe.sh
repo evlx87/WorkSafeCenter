@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# deploy_worksafe.sh — установка и обновление WorkSafeCenter на Ubuntu 24.04 (production).
+# deploy_worksafe.sh — установка и обновление WorkSafeCenter на Ubuntu 24.04/26.04 (production).
 #
 # Первый запуск (нет ${APP_DIR}/.env): ставит пакеты, пользователя ОС, PostgreSQL, nginx,
 # venv, зависимости, .env (production), БД/роль (только если отсутствуют), миграции/статику/проверку,
@@ -16,7 +16,10 @@
 #   - /media/ публично НЕ раздаётся: nginx отдаёт только /static/ и прокси на gunicorn; файлы приложения
 #     отдаются только через закрытый accounts:download_file (аутентифицированный пользователь);
 #   - supervisor не нужен (gunicorn через systemd);
-#   - клиент-сервер Windows/`--profile client`, Redis/Celery — за флагами, вне этого скрипта.
+#   - Redis/Celery — за флагами, вне этого скрипта. Клиент-сервер настраивается этим же
+#     скриптом: CLIENT_MODE=true и WSC_AGENT_TOKEN в .env (эндпоинт /accounts/api/unread/
+#     для уведомлений тонкого клиента); клиент Windows ставится отдельно через
+#     client/install/install_client.ps1 (ярлык + задача уведомлений), см. README.md.
 #
 # Запуск (на сервере, от root; реального деплоя в этой сессии НЕ было — только локальная проверка):
 #   sudo -i
@@ -26,7 +29,7 @@
 # Секреты НЕ передаются аргументами: пароли/ключи генерируются stdlib (secrets) и пишутся только в
 # ${ENV_FILE} (root:root 600) и ${PROJECT_DIR}/secrets/initial_credentials (root:root 600, не перезаписывается).
 #
-# Требования: Ubuntu 24.04, сеть до github.com и pypi.org, systemd. Python >=3.12 из системного пакета.
+# Требования: Ubuntu 24.04/26.04, сеть до github.com и pypi.org, systemd. Python >=3.12 из системного пакета.
 
 set -Eeuo pipefail
 
@@ -37,6 +40,7 @@ PROJECT_DIR="/srv/worksafecenter"
 REPO_URL="https://github.com/evlx87/WorkSafeCenter.git"
 REPO_BRANCH="main"
 APP_DIR="${PROJECT_DIR}/app"
+DJANGO_DIR="${APP_DIR}/server"
 VENV_DIR="${PROJECT_DIR}/venv"
 ENV_FILE="${APP_DIR}/.env"
 SECRETS_DIR="${PROJECT_DIR}/secrets"
@@ -64,6 +68,7 @@ WITH_TEST_USER="no"
 # DEPLOY_APP_DIR, DEPLOY_VENV_DIR, DEPLOY_ENV_FILE, DEPLOY_PROJECT_DIR, DEPLOY_LOG_DIR,
 # DEPLOY_PG_* , DEPLOY_NGINX_CONF, DEPLOY_SERVICE_NAME, DEPLOY_TEST_ONLY (1 = только проверки).
 : "${DEPLOY_APP_DIR:=${APP_DIR}}"
+: "${DEPLOY_DJANGO_DIR:=${DJANGO_DIR}}"
 : "${DEPLOY_VENV_DIR:=${VENV_DIR}}"
 : "${DEPLOY_ENV_FILE:=${ENV_FILE}}"
 : "${DEPLOY_PROJECT_DIR:=${PROJECT_DIR}}"
@@ -126,11 +131,11 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 if [[ -r /etc/os-release ]]; then
   . /etc/os-release
-  if [[ "${ID:-}" != "ubuntu" || "${VERSION_ID:-}" != "24.04" ]]; then
-    log "ожидалась Ubuntu 24.04, найдена ${ID:-?} ${VERSION_ID:-?} — продолжаем на свой риск (скрипт для 24.04)"
+  if [[ "${ID:-}" != "ubuntu" || ( "${VERSION_ID:-}" != "24.04" && "${VERSION_ID:-}" != "26.04" ) ]]; then
+    log "ожидалась Ubuntu 24.04/26.04, найдена ${ID:-?} ${VERSION_ID:-?} — продолжаем на свой риск"
   fi
 else
-  die "/etc/os-release не читается — не могу подтвердить Ubuntu 24.04"
+  die "/etc/os-release не читается — не могу подтвердить Ubuntu 24.04/26.04"
 fi
 python3 - <<'PY' || die "системный python3 не поддерживает версию >=3.12"
 import sys
@@ -160,8 +165,12 @@ if ! id "$PROJECT_USER" >/dev/null 2>&1; then
   useradd --system --group "$PROJECT_GROUP" --create-home --home-dir "/home/${PROJECT_USER}" --shell /usr/sbin/nologin "$PROJECT_USER"
 fi
 mkdir -p "${DEPLOY_APP_DIR}" "${DEPLOY_LOG_DIR}" "${SECRETS_DIR}"
+mkdir -p "${DEPLOY_PROJECT_DIR}/media" "${DEPLOY_PROJECT_DIR}/keys" "${DEPLOY_PROJECT_DIR}/staticfiles"
 chmod 755 "${DEPLOY_PROJECT_DIR}"
-chown -R "${PROJECT_USER}:${PROJECT_GROUP}" "${DEPLOY_APP_DIR}" "${DEPLOY_LOG_DIR}"
+chown -R "${PROJECT_USER}:${PROJECT_GROUP}" "${DEPLOY_APP_DIR}" "${DEPLOY_LOG_DIR}" "${DEPLOY_PROJECT_DIR}/media" "${DEPLOY_PROJECT_DIR}/keys" "${DEPLOY_PROJECT_DIR}/staticfiles"
+chmod 750 "${DEPLOY_PROJECT_DIR}/media"
+chmod 700 "${DEPLOY_PROJECT_DIR}/keys"
+chmod 755 "${DEPLOY_PROJECT_DIR}/staticfiles"
 chmod 700 "${SECRETS_DIR}"
 chown root:root "${SECRETS_DIR}"
 
@@ -211,7 +220,7 @@ log "код: HEAD=${DEPLOY_SHA} origin/${REPO_BRANCH}=${ORIGIN_SHA}"
 if [[ ! -d "${DEPLOY_VENV_DIR}" ]]; then
   python3 -m venv "${DEPLOY_VENV_DIR}"
 fi
-"${DEPLOY_VENV_DIR}/bin/pip" install -r "${DEPLOY_APP_DIR}/requirements.txt" -q || die "pip install -r requirements.txt не удался"
+"${DEPLOY_VENV_DIR}/bin/pip" install -r "${DEPLOY_DJANGO_DIR}/requirements.txt" -q || die "pip install -r server/requirements.txt не удался"
 "${DEPLOY_VENV_DIR}/bin/pip" check >/dev/null || die "pip check нашёл конфликт зависимостей"
 if [[ ! -x "${DEPLOY_VENV_DIR}/bin/gunicorn" ]]; then
   die "gunicorn не установлен в ${DEPLOY_VENV_DIR}/bin — проверьте requirements.txt (gunicorn должен быть runtime-пином)"
@@ -278,16 +287,35 @@ fi
 for var in DJANGO_SECRET_KEY FIELD_ENCRYPTION_KEY DB_PASSWORD; do
   grep -q "^${var}=" "${DEPLOY_ENV_FILE}" 2>/dev/null || die "в ${DEPLOY_ENV_FILE} отсутствует ${var}"
 done
-# Права существующего .env: секретный файл, читаемый пользователем приложения (640 root:${PROJECT_GROUP});
-# 600 root:root ломает migrate (PermissionError на load_dotenv от wsc — падение 14:12). Не ужесточаем до 600,
-# если владелец/группа уже отличны — только правим режим до 640 при 600/ином, не трогая владельца.
-_env_mode="$(stat -c '%a' "${DEPLOY_ENV_FILE}" 2>/dev/null)"
-if [[ "$_env_mode" != "600" && "$_env_mode" != "640" ]]; then
-  chmod 640 "${DEPLOY_ENV_FILE}" 2>/dev/null || chmod 600 "${DEPLOY_ENV_FILE}"
+# Клиент-серверный профиль и production-каталоги данных: добавляем ключи, если их нет
+# (существующие значения НЕ переопределяем — решение оператора). WSC_* должны быть
+# абсолютными путями вне дерева исходников (проверка production.py); CLIENT_MODE=true
+# включает маршрут /accounts/api/unread/ для уведомлений тонкого клиента.
+_ensure_env_key() {
+  grep -q "^${1}=" "${DEPLOY_ENV_FILE}" 2>/dev/null || printf '%s=%s\n' "$1" "$2" >> "${DEPLOY_ENV_FILE}"
+}
+_ensure_env_key WSC_MEDIA_ROOT "${DEPLOY_PROJECT_DIR}/media"
+_ensure_env_key WSC_KEYS_DIR "${DEPLOY_PROJECT_DIR}/keys"
+_ensure_env_key WSC_STATIC_ROOT "${DEPLOY_PROJECT_DIR}/staticfiles"
+_ensure_env_key WSC_LOG_DIR "${DEPLOY_PROJECT_DIR}/logs"
+_ensure_env_key CLIENT_MODE "true"
+if ! grep -q '^WSC_AGENT_TOKEN=' "${DEPLOY_ENV_FILE}" 2>/dev/null; then
+  printf 'WSC_AGENT_TOKEN=%s\n' "$(gen_secret)" >> "${DEPLOY_ENV_FILE}"
+  log ".env: сгенерирован WSC_AGENT_TOKEN (значение не печатаем)"
 fi
-if [[ "$(stat -c '%U:%G' "${DEPLOY_ENV_FILE}" 2>/dev/null)" != "root:${PROJECT_GROUP}" && "$(stat -c '%U:%G' "${DEPLOY_ENV_FILE}" 2>/dev/null)" != "root:root" ]]; then
-  chown root:"${PROJECT_GROUP}" "${DEPLOY_ENV_FILE}" 2>/dev/null || true
+# Копия токена агента для раздачи клиентским машинам (root:root 600; значение не печатаем).
+if [[ ! -f "${SECRETS_DIR}/agent_token" ]]; then
+  grep '^WSC_AGENT_TOKEN=' "${DEPLOY_ENV_FILE}" | head -n1 | cut -d= -f2- > "${SECRETS_DIR}/agent_token"
+  chmod 600 "${SECRETS_DIR}/agent_token"
+  chown root:root "${SECRETS_DIR}/agent_token"
+  log "токен агента: ${SECRETS_DIR}/agent_token (root 600; раздайте тем же значением на клиентские машины)"
 fi
+# Права .env: итог всегда 640 root:${PROJECT_GROUP} — процесс gunicorn/migrate ОТ
+# ${PROJECT_USER} читает файл группой. Прежние ветки пропускали режим 600 и владельца
+# root:root: после mv из mktemp (600 root:root) .env оставался нечитаем для wsc
+# (PermissionError load_dotenv, падение 14:12). chmod/chown идемпотентны.
+chmod 640 "${DEPLOY_ENV_FILE}"
+chown root:"${PROJECT_GROUP}" "${DEPLOY_ENV_FILE}"
 
 # ---------------- 6/10 PostgreSQL: БД и роль (только если отсутствуют) ----------------
 if ! systemctl is-active --quiet postgresql; then
@@ -343,7 +371,8 @@ if ! PGPASSWORD="${PGPASSWORD}" pg_isready -h "$PG_HOST" -p "$PG_PORT" -U "${PG_
 fi
 
 # ---------------- 7/10 Миграции, статика, проверка ----------------
-cd "${DEPLOY_APP_DIR}"
+# Django-проект живёт в server/ (структура репозитория): manage.py и config там же.
+cd "${DEPLOY_DJANGO_DIR}"
 set -a; source "${DEPLOY_ENV_FILE}"; set +a
 export DJANGO_ENV=production
 sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py migrate --noinput || die "migrate не удался"
@@ -390,7 +419,7 @@ After=network.target postgresql.service
 [Service]
 User=${PROJECT_USER}
 Group=${PROJECT_GROUP}
-WorkingDirectory=${DEPLOY_APP_DIR}
+WorkingDirectory=${DEPLOY_DJANGO_DIR}
 EnvironmentFile=${DEPLOY_ENV_FILE}
 Environment=DJANGO_ENV=production
 ExecStart=${DEPLOY_VENV_DIR}/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 config.wsgi:application
@@ -427,7 +456,7 @@ server {
     client_max_body_size 20M;
 
     location /static/ {
-        alias ${DEPLOY_APP_DIR}/staticfiles/;
+        alias ${DEPLOY_PROJECT_DIR}/staticfiles/;
     }
     # /media/ публично НЕ раздаётся: файлы отдаёт только accounts:download_file после входа.
     location / {
@@ -471,5 +500,7 @@ echo "Код:         HEAD=${DEPLOY_SHA} origin/${REPO_BRANCH}=${ORIGIN_SHA}"
 echo "Лог:         ${DEPLOY_LOG_DIR}/django_errors.log (production LOGGING)"
 echo "URL входа:   http://${SERVER_NAME}/accounts/login/"
 echo "Первичные учётные данные (только root): ${INITIAL_CREDENTIALS}"
+echo "Токен агента:  ${SECRETS_DIR}/agent_token (root 600; то же значение → файл токена client/install)"
+echo "CLIENT_MODE:   $(grep '^CLIENT_MODE=' "${DEPLOY_ENV_FILE}" | cut -d= -f2-) (уведомления тонкого клиента: /accounts/api/unread/)"
 echo "HTTP-пилот:  HTTPS_READY=false; certbot/DNS — вручную, не скриптом. /media/ публично не раздаётся."
 echo "Пароли в stdout НЕ печатаются. Повторный запуск обновляет весь код, зависимости, миграции, статику и сервисы."
