@@ -215,5 +215,8 @@ __marimo__/
 *.pdf
 *.jpg
 keys/
+media/
+logs/
+staticfiles/
 *.key
 data/*

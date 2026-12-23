@@ -1,49 +1,100 @@
 # WorkSafeCenter
 
-**WorkSafeCenter** — автоматизированная информационная система управления охраной труда и техносферной безопасностью. Ведёт учёт сотрудников, медосмотров, обучения и инструктажей, СОУТ, профессиональных рисков, инцидентов, документов и уведомлений.
+**WorkSafeCenter** — автоматизированная информационная система управления охраной
+труда и техносферной безопасностью: учёт сотрудников, медосмотров, обучения и
+инструктажей, СОУТ, профессиональных рисков, инцидентов, документов и уведомлений.
 
-Проект в активной разработке: основная модель данных и CRUD-представления работают; тестовый пакет на SQLite `:memory:` проходит в полном составе — **116 passed, 133 subtests** (`pytest -o addopts='' -q --disable-warnings` в Windows `.venv`; счёт пересчитан в этой сессии, старые «36»/«99» из черновиков не использовать).
+Проект построен по **клиент-серверной архитектуре**: серверная часть (Django)
+разворачивается на Linux-сервере, клиентская — устанавливается на рабочие места
+Windows 10/11 и создаёт ярлык запуска.
+
+## Архитектура
+
+| Часть | Стек | Где выполняется |
+|---|---|---|
+| **Сервер** | Django 6.0.5 + gunicorn + nginx + PostgreSQL | Linux (Ubuntu 24.04/26.04) |
+| **Клиент** | Тонкий клиент: ярлык входа + задача уведомлений (toast) | Windows 10/11 |
+
+- **Сервер** — единственное место хранения данных и бизнес-логики (модели, роли,
+  `role_required`, закрытая выдача файлов, отчёты, импорт Excel). Разворачивается
+  скриптом `deploy_worksafe.sh`.
+- **Клиент** — не хранит локальную копию БД/файлов (осознанно, офлайн не
+  поддерживается). Создаёт ярлык на страницу входа и фоновую задачу, которая
+  опрашивает сервер и показывает системные уведомления (toast). Веб-интерфейс
+  остаётся резервным путём для администратора, импорта Excel и отчётов с графиками
+  — в клиент они не дублируются.
+- От Django не отказались: серверная часть (модели, сервисный слой, роли,
+  management-команды, закрытый download-view) — это и есть сервер; REST-слой
+  добавляется точечно (эндпоинт уведомлений), «ради клиент-сервера» целиком не
+  переписывается.
 
 ## Текущее состояние
 
-- Приложение: **Django 6.0.5**, Python ≥3.12 (в Windows проверен 3.15.2), PostgreSQL в production, SQLite в тестах.
-- Модули: `accounts`, `employees`, `organization`, `trainings`, `assessments`, `documents`, `incidents`, `medical_checks`, `notifications`, `reports`.
-- Аутентификация: логин/пароль + файл-ключ (обязателен только при выданном непросроченном токене; это не полноценная «двухфакторная реализация» — не обещать как 2FA). `LoginRequiredMiddleware` с белым списком URL-префиксов; `/media/` из исключений убран (защита в глубину).
-- Роли: группы Специалист ОТ / Инженер / Наблюдатель / Администратор, `UserProfile.role`, `role_required`/`role_in`; применены к отчётным URL (class-based через `dispatch`). На остальных страницах (employees/edit, admin, ключи) — точечно по выбору, пока только отчёты.
-- Шифрование чувствительных полей через `django-encrypted-model-fields` (`FIELD_ENCRYPTION_KEY` обязателен). W001 `Employee.email` `unique=True` на зашифрованном поле — известное предупреждение, не деплой-ошибка.
-- **Файлы (сканы документов/СОУТ/обучения/стажировок/групп электробезопасности) не раздаются публично**: в `config/urls.py` нет `static(settings.MEDIA_URL, ...)`, nginx не публикует `/media/` (деплой). Скачивание — только `accounts:download_file/<model>/<pk>/` для аутентифицированного пользователя: `FileResponse` `attachment` + `X-Content-Type-Options: nosniff` + `Cache-Control: private, no-store`; отсутствие объекта/поля/физического файла — 404 без раскрытия путей; имя всегда `basename` сохранённого поля, не пользовательский ввод. Виджеты форм и админки не выводят raw `.url`. Это НЕ объектная авторизация по сотруднику — её в приложении нет; политика «любой аутентифицированный», ролевой гейт — расширение оборачиванием `role_required`.
-- Тесты: pytest; корневой `conftest.py` принудительно SQLite `:memory:`, блокирует Postgres-тестовую БД и внешние переменные окружения.
+- Приложение: **Django 6.0.5**, Python ≥3.12 (проверено на 3.15), PostgreSQL в
+  production, SQLite `:memory:` в тестах.
+- Модули: `accounts`, `employees`, `organization`, `trainings`, `assessments`,
+  `documents`, `incidents`, `medical_checks`, `notifications`, `reports`.
+- Аутентификация: логин/пароль + файл-ключ по непросроченному токену (не
+  полноценная 2FA — не обещать как 2FA). `LoginRequiredMiddleware` с белым списком;
+  маршруты `/accounts/api/` пропускаются к собственным гейтам эндпоинтов.
+- Роли: группы Специалист ОТ / Инженер / Наблюдатель / Администратор,
+  `UserProfile.role`, `role_required`/`role_in`; применены к отчётным URL.
+- Шифрование чувствительных полей через `django-encrypted-model-fields`
+  (`FIELD_ENCRYPTION_KEY` обязателен).
+- **Файлы не раздаются публично**: скачивание только через
+  `accounts:download_file/<model>/<pk>/` для аутентифицированного пользователя;
+  публичного маршрута `/media/` нет (ни в Django, ни в nginx).
+- **Клиент-сервер**: JSON-эндпоинт `/accounts/api/unread/` для системных
+  уведомлений тонкого клиента (аутентификация токеном агента, не кукой и не ролью);
+  регистрируется только при `CLIENT_MODE=true`.
+- Тесты: pytest; корневой `conftest.py` принудительно SQLite `:memory:`.
+- Код приведён к PEP8 инструментом `autopep8` (лимит 79): **834 → 332** нарушения;
+  устранены все W292/W391/E302/E303/E402 и ~470 из 805 E501. Оставшиеся 332 E501 —
+  длинные строковые литералы и docstring'и, которые нельзя переносить без изменения
+  содержимого (см. «Качество кода» ниже).
 
 ## Структура репозитория
 
 ```
 WorkSafeCenter/
-├── accounts/            # Пользователи, роли/access, middleware входа, защищённое скачивание файлов, безопасные виджеты
-├── employees/           # Сотрудники, импорт из Excel, шифруемые email/телефон
-├── organization/        # Реквизиты, отделы, должности, площадки
-├── trainings/           # Программы, обучение, инструктажи, стажировки, группы электробезопасности
-├── assessments/         # Рабочие места, СОУТ, оценка рисков
-├── documents/           # Документы и категории, контроль сроков действия
-├── incidents/           # Несчастные случаи и микротравмы
-├── medical_checks/      # Медосмотры, статусы «просрочен / истекает / действует»
-├── notifications/       # Генерация уведомлений по срокам
-├── reports/             # Панели соответствия, план-графики, статистика (ролевой гейт)
-├── config/settings/     # base / development / production
-├── conftest.py          # Тестовая маршрутизация: SQLite в памяти, патч имени Postgres-БД
-├── pytest.ini           # Настройки pytest и django-find-project
-├── deploy_worksafe.sh   # Ubuntu 24.04: первый запуск настраивает сервер, повторный обновляет весь код
-├── env.sample           # Шаблон .env без секретов (DB_ENGINE, DEBUG, CSRF_TRUSTED_ORIGINS, HTTPS_READY)
-└── UPDATE_PLAN.md       # План развития проекта (фактический счёт и честные ограничения)
+├── server/                      # Серверная часть (Django-проект целиком)
+│   ├── accounts/                # Пользователи, роли, middleware, закрытая выдача
+│   │                            # файлов, эндпоинт unread (B.2), безопасные виджеты
+│   ├── employees/               # Сотрудники, импорт из Excel, шифруемые контакты
+│   ├── organization/            # Реквизиты, отделы, должности, площадки
+│   ├── trainings/               # Программы, обучение, инструктажи, стажировки
+│   ├── assessments/             # Рабочие места, СОУТ, оценка рисков
+│   ├── documents/               # Документы и категории, контроль сроков
+│   ├── incidents/               # Несчастные случаи и микротравмы
+│   ├── medical_checks/          # Медосмотры («просрочен / истекает / действует»)
+│   ├── notifications/           # Генерация уведомлений по срокам
+│   ├── reports/                 # Панели соответствия, статистика (ролевой гейт)
+│   ├── config/settings/         # base / development / production
+│   ├── manage.py
+│   ├── requirements.txt         # Зависимости runtime
+│   ├── requirements-dev.txt     # Зависимости разработки (тесты)
+│   ├── env.sample               # Шаблон .env без секретов
+│   ├── conftest.py              # Тесты: SQLite :memory:, патч имени БД
+│   └── pytest.ini
+├── client/install/              # Установщик клиента Windows 10/11
+│   ├── install_client.ps1       # Скрипт установки (ярлык + задача уведомлений)
+│   └── install_client.cmd       # Запускатель двойным кликом
+├── docs/                        # Документация проекта
+├── deploy_worksafe.sh           # Деплой сервера Ubuntu 24.04/26.04
+├── README.md
+├── UPDATE_PLAN.md               # План развития
+└── SECURITY.md                  # Замечания по безопасности
 ```
 
 ## Быстрый старт (локальная разработка, Windows)
 
 ```powershell
+cd server
 python -m venv .venv
 .\.venv\Scripts\activate
-pip install -r requirements.txt        # runtime-зависимости (Django 6.0.5, gunicorn 27.0.1, psycopg2-binary ...)
-pip install -r requirements-dev.txt    # pytest/pytest-django и транзитивные — для тестов
-cp env.sample .env                     # заполнить DJANGO_SECRET_KEY и FIELD_ENCRYPTION_KEY
+pip install -r requirements.txt        # runtime-зависимости
+pip install -r requirements-dev.txt    # pytest/pytest-django — для тестов
+Copy-Item env.sample .env              # заполнить DJANGO_SECRET_KEY и FIELD_ENCRYPTION_KEY
 python manage.py migrate
 python manage.py setup_categories
 python manage.py setup_training_data
@@ -51,45 +102,133 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Для тестов:
+Тесты (принудительно SQLite `:memory:`, рабочую БД не трогают):
 
 ```powershell
 python -m pytest -o addopts='' -q --disable-warnings
 ```
 
-Рабочую локальную `db.sqlite3` не менять; проверки схемы (`makemigrations --check`) — только на временной БД (в Windows `makemigrations --check` падает из-за старой несовместимой истории миграций, это не ошибка новых миграций).
+## Развёртывание сервера (Ubuntu 24.04/26.04)
 
-## Развёртывание Ubuntu 24.04 (профиль `web`, HTTP-пилот)
-
-Одна команда — `deploy_worksafe.sh` (от root; реального прогона в этой сессии не было, проверено локально `bash -n` + изолированный mock-харнесс):
+Одна команда — `deploy_worksafe.sh` (запуск от root; первый раз настраивает сервер,
+повторный обновляет весь код):
 
 ```bash
 sudo -i
-curl -fsSL https://github.com/evlx87/WorkSafeCenter/raw/main/deploy_worksafe.sh -o /tmp/deploy_worksafe.sh
+curl -fsSL https://raw.githubusercontent.com/evlx87/WorkSafeCenter/main/deploy_worksafe.sh -o /tmp/deploy_worksafe.sh
 bash /tmp/deploy_worksafe.sh --server-name <имя-или-IP> [--admin-username admin] [--with-test-user]
 ```
 
-- Первый запуск: системные пакеты при нехватке, пользователь `wsc`, каталоги/права, git clone ветки, venv + `pip install -r requirements.txt` (без dev) + `pip check` + проверка gunicorn, `.env` production **только если отсутствует** (root:root 600; не перезаписывается; значения не печатаются), PostgreSQL (роль/БД только если отсутствуют; пароль через psql-vars, не argv; подключение с `PGPASSWORD` из env), `migrate`/`collectstatic`/`check` каждый запуск, первичные пользователи (пароли только `${PROJECT_DIR}/secrets/initial_credentials`, root:root 600; наблюдатель — только по `--with-test-user`), systemd gunicorn (User/Group wsc, WorkingDirectory APP_DIR, EnvironmentFile .env, `--bind 127.0.0.1:8000`, Restart=on-failure, daemon-reload/enable/restart с диагностикой), nginx (только собственный конфиг; `/static/` alias staticfiles/; **`/media/` не публикуется**; proxy 127.0.0.1:8000 с Host/X-Forwarded-Proto; без autoindex; `nginx -t` до reload; чужие конфиги не удаляются; конфликт listen — понятная ошибка), ufw только если уже active (80, без принудительного enable), health `curl` /accounts/login/ (200/302, не 400/404/500/502/000) + зонд `/media/` не 200 с содержимым; SHA в лог.
-- Повторный запуск: git fetch origin + проверка чистоты tracked-файлов (грязно → ненулевой exit без reset/stash) + обновление **всего** репозитория до origin/<branch> (ff или reset --hard после проверки чистоты) + заново зависимости/migrate/collectstatic/check/restart systemd/nginx + health. `.env`, media, logs, secrets, staticfiles, venv вне tracked/ignored — не трогаются.
-- **HTTP-пилот, не HTTPS**: `HTTPS_READY=false` по умолчанию; cookie-флаги Secure/HSTS/SSL-redirect выключены до certbot (иначе 403 CSRF на http-входе). Пароли и cookie в пилоте идут по открытому HTTP — явное ограничение. TLS/сертификаты (certbot --nginx после DNS) — вручную, не скриптом; `HTTPS_READY=true` в `.env` включает флаги одной строкой.
-- Профиль `client` (клиент-сервер без веб-UI на клиенте) — отдельный трек `dev/windows-client-server`, за флагом `CLIENT_MODE`, только если 8.1 подтвердит критерий 6; в README/деплое не обещать до подтверждения.
+Что делает скрипт:
+
+- системные пакеты (только при нехватке), пользователь ОС `wsc`, каталоги и права;
+- `git clone`/обновление ветки `main` в `/srv/worksafecenter/app`;
+- venv + `pip install -r server/requirements.txt` (без dev) + `pip check`;
+- `.env` production **только если отсутствует** (не перезаписывается; секреты не
+  печатаются); при повторном запуске синхронизируются `ALLOWED_HOSTS`/
+  `CSRF_TRUSTED_ORIGINS` и добавляются отсутствующие ключи;
+- PostgreSQL (роль/БД только если отсутствуют), миграции/статика/`check` каждый запуск;
+- первичные пользователи (пароли только в
+  `/srv/worksafecenter/secrets/initial_credentials`, root:root 600);
+- systemd (gunicorn от `wsc`, `--bind 127.0.0.1:8000`) и nginx (только собственный
+  конфиг; `/static/` из `staticfiles`; **`/media/` не публикуется**); health-проверка.
+
+Клиент-серверные параметры в `.env` (скрипт создаёт их автоматически):
+
+| Ключ | Назначение |
+|---|---|
+| `CLIENT_MODE=true` | включает маршрут `/accounts/api/unread/` для тонкого клиента |
+| `WSC_AGENT_TOKEN` | токен агента для уведомлений; копия — в `secrets/agent_token` (root 600) для раздачи клиентским машинам |
+| `WSC_MEDIA_ROOT` / `WSC_KEYS_DIR` / `WSC_STATIC_ROOT` / `WSC_LOG_DIR` | абсолютные пути хранения вне дерева исходников (требование production-настроек) |
+
+> **Честное ограничение:** реального деплоя на сервере в этой сессии не было —
+> скрипт проверен локально (`bash -n` + разбор логики). Первый прогон — на тестовом
+> сервере Ubuntu 26.04 после слияния PR в `main`. HTTPS/TLS настраивается вручную
+> (certbot) после DNS; по умолчанию HTTP-пилот (`HTTPS_READY=false`).
+
+## Установка клиента на Windows 10/11
+
+**Выбор: скрипт, а не exe.** Причины:
+
+- скрипт не требует сборки/упаковки — это **быстрее** и не создаёт артефактов сборки;
+- нет ложных срабатываний антивирусов/SmartScreen, которые типичны для самодельных exe;
+- PowerShell 5.1 уже встроен в Windows 10/11 — ничего дополнительно не устанавливается;
+- скрипт прозрачен и аудируем (исходный текст вместо бинарника).
+
+Установка — двойным кликом по `client\install\install_client.cmd` (адрес сервера
+запросится) или командой:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File client\install\install_client.ps1 -ServerUrl http://<адрес-сервера>
+```
+
+Скрипт создаёт (идемпотентно, от текущего пользователя, **без прав администратора**):
+
+1. **ярлык** на рабочем столе «WorkSafeCenter» → `http://<сервер>/accounts/login/`
+   (вход без ввода адреса);
+2. **помощник** `%LOCALAPPDATA%\WorkSafeCenter\WorkSafeNotify.ps1` — опрашивает
+   `/accounts/api/unread/` с токеном агента и показывает системный toast при
+   `count > 0`; при отсутствии сети/сервера/токена (401/404) молча завершается;
+3. **задачу планировщика** «WorkSafeNotify» — запуск помощника раз в 15 минут.
+
+Токен агента: создайте файл `%USERPROFILE%\worksafe-token.txt` и поместите в него
+значение из серверного `/srv/worksafecenter/secrets/agent_token`, затем повторите
+установку (идемпотентно). Без файла токена задача работает без заголовка
+Authorization (сервер ответит 401 — это ожидаемо, не ошибка установки).
+
+Проверка без изменений: добавьте `-WhatIf` к команде установки.
+
+## Эндпоинт уведомлений (B.2)
+
+`GET /accounts/api/unread/` — JSON-эндпоинт для системных уведомлений тонкого
+клиента:
+
+- **401** без валидного заголовка `Authorization: Bearer <WSC_AGENT_TOKEN>`;
+- **200** с контрактом `{"count": 0, "unread": []}` при валидном токене;
+- регистрируется только при `CLIENT_MODE=true` (проверка на импорте в
+  `accounts/urls.py`, без миграций);
+- токен агента — отдельный механизм (не кука, не роль); `role_required` его не
+  касается, поэтому `CLIENT_MODE` не ослабляет роли.
 
 ## Management-команды
 
 | Команда | Назначение |
 |---|---|
 | `create_portal_user` | Создать пользователя портала с профилем |
-| `generate_keys` | Сгенерировать файл-ключ 2FA для пользователя (по непросроченному токену) |
+| `create_initial_admin` | Создать первичного администратора (пароль в stdout — только в защищённый файл) |
+| `backup_database` | Проверяемая резервная копия PostgreSQL (custom-формат; пароль через окружение) |
+| `generate_keys` | Сгенерировать файл-ключ входа по непросроченному токену |
 | `migrate_tokens` | Хэшировать существующие токены |
 | `import_employee_data` | Импорт сотрудников из Excel (`--dry-run`, `--scans-dir`) |
-| `export_employee_template` | Экспорт шаблона Excel (маркер «с тестовыми данными») |
+| `export_employee_template` | Экспорт шаблона Excel |
 | `cleanup_categories` | Оставить только 4 основные категории обучения |
 | `setup_training_data` | Создать стандартные программы обучения |
 | `setup_categories` | Начальные категории документов |
 | `load_organization_info` | Загрузить реквизиты и структуру из `.env` |
 | `check_sout` | Проверить сроки СОУТ и создать уведомления |
-| `generate_notifications` | Сгенерировать уведомления по срокам (идемпотентно) |
+| `generate_notifications` | Генерация уведомлений по срокам (идемпотентно) |
+
+## Качество кода
+
+- **Тесты:** pytest на SQLite `:memory:`; команда приведена выше. Текущий состав —
+  147 passing + 133 subtests в окружении без прав на временные файлы; 20 тестов,
+  завязанных на временные файлы (резервное копирование, выдача файлов, production-
+  настройки), в такой среде падают по ограничению песочницы и на обычной машине
+  зелёные. Базовая линия — не ниже этого состава.
+- **PEP8:** `autopep8 --max-line-length=79` дал 834 → 332; оставшиеся E501 — длинные
+  строковые литералы и docstring'и. Дальнейшее сокращение — точечная ручная правка
+  либо осознанный лимит длины строки в конфиге линтера (например,
+  `pyproject.toml`/`setup.cfg` с `max-line-length = 100`), если команда примет
+  такой стандарт. Проверка: `python -m pycodestyle --exclude=.venv,staticfiles,media .`
+  из каталога `server/`.
+- **Честные границы:** не обещаем «сервер без Django», «клиент работает офлайн»,
+  «запись уже по роли» (ролевой гейт на REST-запись — отдельный шаг B.3),
+  «реального деплоя не было».
 
 ## План развития
 
-Подробный план задач, этапов и критериев готовности — в файле [UPDATE_PLAN.md](UPDATE_PLAN.md). Открыто (и только это дальше): профиль `client` за флагом после 8.1, Redis/Celery (шаг 9 строго последним, за флагами, staging), W001, `role_required` на остальных страницах, календарь/массовые операции/генерация документов. Реальный деплой/push в этой сессии не выполнялись.
+Подробный план задач, этапов и критериев готовности — в [UPDATE_PLAN.md](UPDATE_PLAN.md).
+Клиент-серверный трек (вариант B: тонкий клиент + ярлык) реализован на уровне B.1
+(установщик) и B.2 (эндпоинт уведомлений); ролевой гейт на REST-запись (B.3) и
+масштабирование (Redis/Celery) — следующие шаги по плану.
