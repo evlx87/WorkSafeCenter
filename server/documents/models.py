@@ -10,7 +10,17 @@ from trainings.validators import validate_pdf_or_image
 
 def validate_file_extension(value):
     ext = os.path.splitext(value.name)[1].lower()
-    if ext in ('.exe', '.bat', '.cmd', '.ps1', '.sh', '.js', '.vbs', '.scr', '.com', '.pif'):
+    if ext in (
+        '.exe',
+        '.bat',
+        '.cmd',
+        '.ps1',
+        '.sh',
+        '.js',
+        '.vbs',
+        '.scr',
+        '.com',
+            '.pif'):
         raise ValidationError('Загрузка исполняемых файлов запрещена.')
 
 

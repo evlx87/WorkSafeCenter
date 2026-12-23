@@ -85,31 +85,34 @@ def get_reports_overview(today: date | None = None) -> dict[str, Any]:
         is_active=True, termination_date__isnull=True)
     overdue_count = (
         Training.objects.filter(
-            employee__in=active_employees, next_training_date__lt=today).count()
-        + Instruction.objects.filter(employee__in=active_employees,
-                                     next_training_date__lt=today).count()
-        + MedicalCheck.objects.filter(
-            employee__in=active_employees, next_check_date__lt=today
-        ).count()
-    )
+            employee__in=active_employees,
+            next_training_date__lt=today).count() +
+        Instruction.objects.filter(
+            employee__in=active_employees,
+            next_training_date__lt=today).count() +
+        MedicalCheck.objects.filter(
+                employee__in=active_employees,
+            next_check_date__lt=today).count())
     # Данные для графиков дашборда: месяцы (обучение/инструктажи/медосмотры по году),
-    # распределение уровней рисков и статусов СОУТ — отдельными запросами, без N+1.
+    # распределение уровней рисков и статусов СОУТ — отдельными запросами, без
+    # N+1.
     months = list(range(1, 13))
     trainings_by_month = dict(
         Training.objects.filter(
-            training_date__year=today.year
-        ).values('training_date__month').annotate(count=Count('id')).values_list('training_date__month', 'count')
-    )
+            training_date__year=today.year).values('training_date__month').annotate(
+            count=Count('id')).values_list(
+                'training_date__month', 'count'))
     instructions_by_month = dict(
         Instruction.objects.filter(
-            training_date__year=today.year
-        ).values('training_date__month').annotate(count=Count('id')).values_list('training_date__month', 'count')
-    )
+            training_date__year=today.year).values('training_date__month').annotate(
+            count=Count('id')).values_list(
+                'training_date__month', 'count'))
     medical_by_month = dict(
         MedicalCheck.objects.filter(
-            check_date__year=today.year
-        ).values('check_date__month').annotate(count=Count('id')).values_list('check_date__month', 'count')
-    )
+            check_date__year=today.year).values('check_date__month').annotate(
+            count=Count('id')).values_list(
+                'check_date__month',
+            'count'))
     risk_levels = dict(
         RiskAssessment.objects.values('risk_level').annotate(
             count=Count('id')).values_list('risk_level', 'count')
@@ -130,11 +133,21 @@ def get_reports_overview(today: date | None = None) -> dict[str, Any]:
         'total_employees_count': active_employees.count(),
         'total_programs_count': TrainingProgram.objects.count(),
         'overdue_count': overdue_count,
-        'incidents_this_year': Incident.objects.filter(incident_date__year=today.year).count(),
+        'incidents_this_year': Incident.objects.filter(
+            incident_date__year=today.year).count(),
         'chart_months': months,
-        'trainings_by_month': [trainings_by_month.get(m, 0) for m in months],
-        'instructions_by_month': [instructions_by_month.get(m, 0) for m in months],
-        'medical_by_month': [medical_by_month.get(m, 0) for m in months],
+        'trainings_by_month': [
+            trainings_by_month.get(
+                m,
+                0) for m in months],
+        'instructions_by_month': [
+            instructions_by_month.get(
+                m,
+                0) for m in months],
+        'medical_by_month': [
+            medical_by_month.get(
+                m,
+                0) for m in months],
         'risk_levels': risk_levels,
         'sout_statuses': sout_statuses,
         'today': today,
@@ -178,10 +191,15 @@ def get_overdue_trainings(today: date | None = None) -> dict[str, Any]:
             employee__termination_date__isnull=True,
             next_training_date__isnull=False,
             next_training_date__lte=limit,
-        )
-        .select_related('employee', 'employee__position', 'employee__department', 'instruction_type')
-        .order_by('next_training_date', 'employee__last_name', 'employee__first_name', 'pk')
-    )
+        ) .select_related(
+            'employee',
+            'employee__position',
+            'employee__department',
+            'instruction_type') .order_by(
+                'next_training_date',
+                'employee__last_name',
+                'employee__first_name',
+            'pk'))
     items = []
     for instruction in instructions:
         days_left = (instruction.next_training_date - today).days
@@ -239,10 +257,14 @@ def get_overdue_medical_checks(today: date | None = None) -> dict[str, Any]:
             employee__termination_date__isnull=True,
             next_check_date__isnull=False,
             next_check_date__lte=limit,
-        )
-        .select_related('employee', 'employee__position', 'employee__department')
-        .order_by('next_check_date', 'employee__last_name', 'employee__first_name', 'pk')
-    )
+        ) .select_related(
+            'employee',
+            'employee__position',
+            'employee__department') .order_by(
+                'next_check_date',
+                'employee__last_name',
+                'employee__first_name',
+            'pk'))
     items = []
     for check in checks:
         days_left = (check.next_check_date - today).days
@@ -341,9 +363,9 @@ def _sout_status(next_assessment_date: date | None, today: date) -> str:
 def get_sout_report(today: date | None = None) -> dict[str, Any]:
     """Статус специальной оценки условий труда по рабочим местам."""
     today = _resolve_today(today)
-    workplaces = Workplace.objects.select_related('sout', 'position', 'site').order_by(
-        'position__name', 'number', 'pk'
-    )
+    workplaces = Workplace.objects.select_related(
+        'sout', 'position', 'site').order_by(
+        'position__name', 'number', 'pk')
     items = []
     stats = {'total': 0, 'not_conducted': 0,
              'expired': 0, 'warning': 0, 'valid': 0}
@@ -411,9 +433,9 @@ def _document_status(end_date: date | None, today: date) -> str:
 def get_documents_report(today: date | None = None) -> dict[str, Any]:
     """Реестр нормативных документов со статусами по сроку действия."""
     today = _resolve_today(today)
-    documents = Document.objects.select_related('category', 'employee').order_by(
-        'title', 'pk'
-    )
+    documents = Document.objects.select_related(
+        'category', 'employee').order_by(
+        'title', 'pk')
     items = []
     stats = {'total': 0, 'expired': 0,
              'expiring': 0, 'valid': 0, 'indefinite': 0}
@@ -433,8 +455,7 @@ def get_documents_report(today: date | None = None) -> dict[str, Any]:
                     document.employee) if document.employee else '',
                 status=status,
                 status_label=DOCUMENT_STATUS_LABELS[status],
-            )
-        )
+            ))
     return {'items': items, 'stats': stats, 'today': today}
 
 
@@ -578,25 +599,31 @@ def get_compliance_dashboard(today: date | None = None) -> dict[str, Any]:
                 middle_name=employee.middle_name,
                 position=employee.position.name if employee.position else '',
                 department=employee.department.name if employee.department else '',
-                expired_programs=len(compliance['expired_programs']),
-                missing_programs=len(compliance['missing_programs']),
-                expired_instructions=len(compliance['expired_instructions']),
-                missing_instructions=len(compliance['missing_instructions']),
+                expired_programs=len(
+                    compliance['expired_programs']),
+                missing_programs=len(
+                    compliance['missing_programs']),
+                expired_instructions=len(
+                    compliance['expired_instructions']),
+                missing_instructions=len(
+                    compliance['missing_instructions']),
                 status=status,
-            )
-        )
+            ))
     return {
         'total_employees': total,
         'compliant_count': compliant_count,
         'violations_count': violations_count,
         'warnings_count': warnings_count,
-        'compliance_rate': round(compliant_count / total * 100, 1) if total else 0,
+        'compliance_rate': round(
+            compliant_count / total * 100,
+            1) if total else 0,
         'employees_with_issues': issues,
         'today': today,
     }
 
 
-def get_compliance_employee(employee_pk: Any, today: date | None = None) -> dict[str, Any] | None:
+def get_compliance_employee(
+        employee_pk: Any, today: date | None = None) -> dict[str, Any] | None:
     """Детальная проверка одного сотрудника. ``None`` — сотрудник не найден."""
     today = _resolve_today(today)
     employee = (
@@ -606,10 +633,8 @@ def get_compliance_employee(employee_pk: Any, today: date | None = None) -> dict
     if employee is None:
         return None
     compliance = check_employee_compliance(employee, today=today)
-    issues_total = sum(
-        len(compliance[key])
-        for key in ('expired_programs', 'missing_programs', 'expired_instructions', 'missing_instructions')
-    )
+    issues_total = sum(len(compliance[key]) for key in (
+        'expired_programs', 'missing_programs', 'expired_instructions', 'missing_instructions'))
     return {
         'employee': employee,
         'compliance': compliance,
@@ -654,7 +679,8 @@ def _parse_horizon(raw: Any) -> int:
     return value
 
 
-def get_training_plan(params: Any = None, today: date | None = None) -> dict[str, Any]:
+def get_training_plan(params: Any = None, today: date |
+                      None = None) -> dict[str, Any]:
     """План-график обучения с фильтрами по программе, категории и горизонту.
 
     ``params`` — QueryDict или обычный словарь с ключами ``program``,
@@ -692,12 +718,20 @@ def get_training_plan(params: Any = None, today: date | None = None) -> dict[str
     if employees and programs:
         trainings = (
             Training.objects.filter(
-                employee_id__in=[employee.pk for employee in employees],
-                program_id__in=[program.pk for program in programs],
-            )
-            .only('id', 'employee_id', 'program_id', 'training_date', 'next_training_date')
-            .order_by('employee_id', 'program_id', '-training_date', '-pk')
-        )
+                employee_id__in=[
+                    employee.pk for employee in employees],
+                program_id__in=[
+                    program.pk for program in programs],
+            ) .only(
+                'id',
+                'employee_id',
+                'program_id',
+                'training_date',
+                'next_training_date') .order_by(
+                'employee_id',
+                'program_id',
+                '-training_date',
+                '-pk'))
         for training in trainings:
             latest_trainings.setdefault(
                 (training.employee_id, training.program_id), training)
@@ -710,35 +744,36 @@ def get_training_plan(params: Any = None, today: date | None = None) -> dict[str
                 continue
             last_training = latest_trainings.get((employee.pk, program.pk))
             if last_training is None:
-                items.append(
-                    {
-                        'employee': employee,
-                        'program': program,
-                        'reason': 'Первичное обучение (не пройдено)',
-                        'expiry_date': None,
-                        'last_training_date': None,
-                        'priority': _calculate_priority(employee, program, None, today),
-                    }
-                )
+                items.append({'employee': employee,
+                              'program': program,
+                              'reason': 'Первичное обучение (не пройдено)',
+                              'expiry_date': None,
+                              'last_training_date': None,
+                              'priority': _calculate_priority(employee,
+                                                              program,
+                                                              None,
+                                                              today),
+                              })
                 continue
             expiry_date = last_training.next_training_date
             # Периодичность не требуется либо срок ещё за пределами горизонта.
             if expiry_date is None or expiry_date > horizon_date:
                 continue
             if expiry_date < today:
-                reason = f"Просрочено (истекло {expiry_date.strftime('%d.%m.%Y')})"
+                reason = f"Просрочено (истекло {
+                    expiry_date.strftime('%d.%m.%Y')})"
             else:
                 reason = f"Истекает {expiry_date.strftime('%d.%m.%Y')}"
-            items.append(
-                {
-                    'employee': employee,
-                    'program': program,
-                    'reason': reason,
-                    'expiry_date': expiry_date,
-                    'last_training_date': last_training.training_date,
-                    'priority': _calculate_priority(employee, program, expiry_date, today),
-                }
-            )
+            items.append({'employee': employee,
+                          'program': program,
+                          'reason': reason,
+                          'expiry_date': expiry_date,
+                          'last_training_date': last_training.training_date,
+                          'priority': _calculate_priority(employee,
+                                                          program,
+                                                          expiry_date,
+                                                          today),
+                          })
 
     items.sort(
         key=lambda item: (
@@ -752,8 +787,7 @@ def get_training_plan(params: Any = None, today: date | None = None) -> dict[str
 
     month_ahead = today + timedelta(days=30)
     overdue_count = sum(
-        1 for item in items if item['expiry_date'] is not None and item['expiry_date'] < today
-    )
+        1 for item in items if item['expiry_date'] is not None and item['expiry_date'] < today)
     expiring_soon_count = sum(
         1
         for item in items

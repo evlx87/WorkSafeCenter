@@ -17,17 +17,20 @@ class SafeClearableFileInput(forms.ClearableFileInput):
         return bool(value and getattr(value, "name", None))
 
     def format_value(self, value):
-        # Не возвращаем объект файла (его str даёт полный путь/URL) — только имя.
+        # Не возвращаем объект файла (его str даёт полный путь/URL) — только
+        # имя.
         if self.is_initial(value):
             name = getattr(value, "name", None)
             if name:
-                return os.path.basename(str(name).replace("\\", "/")).rsplit("/", 1)[-1]
+                return os.path.basename(
+                    str(name).replace("\\", "/")).rsplit("/", 1)[-1]
         return None
 
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         widget = context["widget"]
-        # Имя файла без каталогов — в initial_text шаблона подставлять безопасно.
+        # Имя файла без каталогов — в initial_text шаблона подставлять
+        # безопасно.
         if self.is_initial(value):
             widget["initial_text"] = self.format_value(value)
         else:

@@ -38,7 +38,9 @@ def _department(name="Отдел охраны труда"):
 
 
 def _position(name="Специалист по ОТ", department=None):
-    return Position.objects.create(name=_unique(name), department=department or _department())
+    return Position.objects.create(
+        name=_unique(name),
+        department=department or _department())
 
 
 def _employee(
@@ -83,7 +85,11 @@ def _category(code="SAFETY", name="Охрана труда"):
     return TrainingCategory.objects.create(code=code, name=_unique(name))
 
 
-def _program(name="Программа А", category=None, frequency_months=12, is_mandatory=False):
+def _program(
+        name="Программа А",
+        category=None,
+        frequency_months=12,
+        is_mandatory=False):
     return TrainingProgram.objects.create(
         name=_unique(name),
         category=category or _category(),
@@ -93,7 +99,11 @@ def _program(name="Программа А", category=None, frequency_months=12, i
     )
 
 
-def _instruction_type(name="Повторный по охране труда", category="SAFETY", type_name="Повторный", frequency_months=12):
+def _instruction_type(
+        name="Повторный по охране труда",
+        category="SAFETY",
+        type_name="Повторный",
+        frequency_months=12):
     return InstructionType.objects.create(
         name=_unique(name),
         category=category,
@@ -102,7 +112,12 @@ def _instruction_type(name="Повторный по охране труда", ca
     )
 
 
-def _training(employee, program, training_date, next_training_date=None, frequency_months=None):
+def _training(
+        employee,
+        program,
+        training_date,
+        next_training_date=None,
+        frequency_months=None):
     if frequency_months is not None:
         program.frequency_months = frequency_months
         program.save(update_fields=["frequency_months"])
@@ -117,7 +132,11 @@ def _training(employee, program, training_date, next_training_date=None, frequen
     return training
 
 
-def _instruction(employee, instruction_type, training_date, next_training_date=None):
+def _instruction(
+        employee,
+        instruction_type,
+        training_date,
+        next_training_date=None):
     instruction = Instruction.objects.create(
         employee=employee,
         instruction_type=instruction_type,
@@ -185,7 +204,11 @@ class ReportAccessPolicyTests(TestCase):
     def setUpTestData(cls):
         cls.employee = _employee()
         cls.users = {}
-        for role in (ROLE_SPECIALIST, ROLE_ENGINEER, ROLE_ADMIN, ROLE_OBSERVER):
+        for role in (
+                ROLE_SPECIALIST,
+                ROLE_ENGINEER,
+                ROLE_ADMIN,
+                ROLE_OBSERVER):
             user = User.objects.create_user(
                 f"policy_{role}", password="test-only")
             assign_role(user, role)
@@ -238,8 +261,8 @@ class ReportAccessPolicyTests(TestCase):
     def test_check_order_keeps_filters_in_next_and_gates_class_views(self):
         path = '/reports/training-plan/?format=pdf&horizon=3'
         response = self.client.get(path, HTTP_HOST='localhost')
-        self.assertEqual(
-            response['Location'], '/accounts/login/?' + urlencode({'next': path}))
+        self.assertEqual(response['Location'],
+                         '/accounts/login/?' + urlencode({'next': path}))
         self.client.force_login(self.users[ROLE_OBSERVER])
         self.assertEqual(self.client.get(path).status_code, 403)
         self.assertEqual(self.client.post(
@@ -393,13 +416,19 @@ class ReportsViewsTests(TestCase):
 
     def test_compliance_report_404(self):
         response = self.client.get(
-            reverse("reports:compliance_report", kwargs={"employee_pk": 999999}))
+            reverse(
+                "reports:compliance_report",
+                kwargs={
+                    "employee_pk": 999999}))
         self.assertEqual(response.status_code, 404)
 
     def test_compliance_report(self):
         employee = _employee()
         response = self.client.get(
-            reverse("reports:compliance_report", kwargs={"employee_pk": employee.pk}))
+            reverse(
+                "reports:compliance_report",
+                kwargs={
+                    "employee_pk": employee.pk}))
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         _assert_no_external_resources(html)
@@ -416,13 +445,18 @@ class ReportsExportTests(TestCase):
         self.client.force_login(self.specialist)
 
     def _export(self, name, *args, **kwargs):
-        return self.client.get(reverse(f"reports:{name}", args=args, kwargs=kwargs))
+        return self.client.get(
+            reverse(
+                f"reports:{name}",
+                args=args,
+                kwargs=kwargs))
 
     def test_overdue_trainings_export_xlsx(self):
         response = self._export("overdue_trainings_export", "xlsx")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         self.assertIn("attachment", response["Content-Disposition"])
         self.assertIn("overdue-trainings-", response["Content-Disposition"])
         self.assertEqual(response["X-Content-Type-Options"], "nosniff")
@@ -454,7 +488,8 @@ class ReportsExportTests(TestCase):
         response = self.client.get(reverse("reports:training_plan_export"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
     def test_training_plan_export_pdf(self):
         response = self.client.get(
@@ -501,8 +536,14 @@ class ReportsExportTests(TestCase):
             self.assertEqual(response.status_code, 200)
 
     def test_invalid_format_400(self):
-        for name in ("overdue_trainings_export", "overdue_medical_checks_export", "incident_statistics_export",
-                     "sout_export", "documents_export", "risks_export", "compliance_export"):
+        for name in (
+            "overdue_trainings_export",
+            "overdue_medical_checks_export",
+            "incident_statistics_export",
+            "sout_export",
+            "documents_export",
+            "risks_export",
+                "compliance_export"):
             response = self._export(name, "docx")
             self.assertEqual(response.status_code, 400, name)
 
@@ -645,7 +686,8 @@ class ServicesTests(TestCase):
         today = date(2025, 1, 1)
         employee = _employee()
         instruction_type = _instruction_type()
-        # Просрочен: next_training_date = today - 1 (автопересчёт из training_date + 12 мес).
+        # Просрочен: next_training_date = today - 1 (автопересчёт из
+        # training_date + 12 мес).
         _instruction(employee, instruction_type, today -
                      timedelta(days=1) - relativedelta(months=12))
         # Истекает сегодня: next_training_date = today.
@@ -679,7 +721,8 @@ class ServicesTests(TestCase):
         employee = _employee()
         _medical_check(employee, today - timedelta(days=400),
                        today - timedelta(days=1))
-        # employee+check_date уникальны (unique_together) — разные даты, не дубли
+        # employee+check_date уникальны (unique_together) — разные даты, не
+        # дубли
         _medical_check(employee, today - timedelta(days=399), today)
         _medical_check(employee, today - timedelta(days=398),
                        today + timedelta(days=30))
@@ -693,12 +736,21 @@ class ServicesTests(TestCase):
 
         today = date(2025, 1, 1)
         employee = _employee()
-        Incident.objects.create(employee=employee, incident_type="ACCIDENT",
-                                incident_date="2025-03-01 10:00:00", description="ДТП")
-        Incident.objects.create(employee=employee, incident_type="ACCIDENT",
-                                incident_date="2025-03-02 10:00:00", description="Падение")
-        Incident.objects.create(employee=employee, incident_type="MICROTRAUMA",
-                                incident_date="2025-03-03 10:00:00", description="Порез")
+        Incident.objects.create(
+            employee=employee,
+            incident_type="ACCIDENT",
+            incident_date="2025-03-01 10:00:00",
+            description="ДТП")
+        Incident.objects.create(
+            employee=employee,
+            incident_type="ACCIDENT",
+            incident_date="2025-03-02 10:00:00",
+            description="Падение")
+        Incident.objects.create(
+            employee=employee,
+            incident_type="MICROTRAUMA",
+            incident_date="2025-03-03 10:00:00",
+            description="Порез")
         report = get_incident_statistics(today=today)
         self.assertEqual(report["total"], 3)
         self.assertEqual(report["stats"]["types_count"], 2)
@@ -724,19 +776,37 @@ class ServicesTests(TestCase):
         workplace_warning = _workplace(number="РМ-3")
         workplace_valid = _workplace(number="РМ-4")
         SOUTAssessment.objects.create(
-            workplace=workplace_expired, assessment_date=today -
-            timedelta(days=400),
-            next_assessment_date=today - timedelta(days=1), class_conditions="3.1", report_number="ОТ-1",
+            workplace=workplace_expired,
+            assessment_date=today -
+            timedelta(
+                days=400),
+            next_assessment_date=today -
+            timedelta(
+                days=1),
+            class_conditions="3.1",
+            report_number="ОТ-1",
         )
         SOUTAssessment.objects.create(
-            workplace=workplace_warning, assessment_date=today -
-            timedelta(days=100),
-            next_assessment_date=today + timedelta(days=90), class_conditions="2", report_number="ОТ-2",
+            workplace=workplace_warning,
+            assessment_date=today -
+            timedelta(
+                days=100),
+            next_assessment_date=today +
+            timedelta(
+                days=90),
+            class_conditions="2",
+            report_number="ОТ-2",
         )
         SOUTAssessment.objects.create(
-            workplace=workplace_valid, assessment_date=today -
-            timedelta(days=100),
-            next_assessment_date=today + timedelta(days=91), class_conditions="1", report_number="ОТ-3",
+            workplace=workplace_valid,
+            assessment_date=today -
+            timedelta(
+                days=100),
+            next_assessment_date=today +
+            timedelta(
+                days=91),
+            class_conditions="1",
+            report_number="ОТ-3",
         )
         report = get_sout_report(today=today)
         self.assertEqual(report["stats"]["total"], 4)
@@ -755,14 +825,29 @@ class ServicesTests(TestCase):
 
         today = date(2025, 1, 1)
         category = Category.objects.create(name="FIRE")
-        Document.objects.create(title=_unique(
-            "Приказ №1"), document_type="ORDER", end_date=today - timedelta(days=1))
-        Document.objects.create(title=_unique(
-            "Инструкция №1"), document_type="INSTRUCTION", category=category, end_date=today)
-        Document.objects.create(title=_unique(
-            "ЛНА №1"), document_type="LOCAL", end_date=today + timedelta(days=30))
-        Document.objects.create(title=_unique(
-            "ЛНА №2"), document_type="LOCAL", end_date=today + timedelta(days=31))
+        Document.objects.create(
+            title=_unique("Приказ №1"),
+            document_type="ORDER",
+            end_date=today -
+            timedelta(
+                days=1))
+        Document.objects.create(
+            title=_unique("Инструкция №1"),
+            document_type="INSTRUCTION",
+            category=category,
+            end_date=today)
+        Document.objects.create(
+            title=_unique("ЛНА №1"),
+            document_type="LOCAL",
+            end_date=today +
+            timedelta(
+                days=30))
+        Document.objects.create(
+            title=_unique("ЛНА №2"),
+            document_type="LOCAL",
+            end_date=today +
+            timedelta(
+                days=31))
         Document.objects.create(title=_unique(
             "Бессрочный"), document_type="FEDERAL")
         report = get_documents_report(today=today)
@@ -789,10 +874,18 @@ class ServicesTests(TestCase):
 
         today = date(2025, 1, 1)
         workplace = _workplace()
-        RiskAssessment.objects.create(workplace=workplace, hazard_source=_unique(
-            "Шум"), event_description="Шум", risk_level="low", control_measures="СИЗ")
-        RiskAssessment.objects.create(workplace=workplace, hazard_source=_unique(
-            "Падение"), event_description="Падение", risk_level="high", control_measures="Ограждение")
+        RiskAssessment.objects.create(
+            workplace=workplace,
+            hazard_source=_unique("Шум"),
+            event_description="Шум",
+            risk_level="low",
+            control_measures="СИЗ")
+        RiskAssessment.objects.create(
+            workplace=workplace,
+            hazard_source=_unique("Падение"),
+            event_description="Падение",
+            risk_level="high",
+            control_measures="Ограждение")
         report = get_risks_report(today=today)
         self.assertEqual(report["stats"]["total"], 2)
         self.assertEqual(report["stats"]["workplaces"], 1)
@@ -845,8 +938,11 @@ class ServicesTests(TestCase):
         _program(is_mandatory=True)
         report = get_compliance_dashboard(today=today)
         self.assertEqual(report["total_employees"], 1)
-        self.assertEqual(report["compliant_count"] +
-                         report["violations_count"] + report["warnings_count"], 1)
+        self.assertEqual(
+            report["compliant_count"] +
+            report["violations_count"] +
+            report["warnings_count"],
+            1)
 
     def test_compliance_employee_none(self):
         from reports.services import get_compliance_employee
@@ -914,4 +1010,5 @@ class TrainingPlanExportFiltersTests(TestCase):
                                    "format": "xlsx", "horizon": "3"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

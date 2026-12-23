@@ -70,7 +70,8 @@ class SOUTDashboardView(TemplateView):
         context = super().get_context_data(**kwargs)
         all_wp = Workplace.objects.all()
 
-        # Считаем статистику программно (так как логика статуса в методе объекта)
+        # Считаем статистику программно (так как логика статуса в методе
+        # объекта)
         stats = {
             'total': all_wp.count(),
             'valid': 0,
@@ -90,6 +91,7 @@ def export_sout_excel_view(request):
     wb = export_sout_plan_to_excel()
     response = HttpResponse(
         content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-    response['Content-Disposition'] = f'attachment; filename=sout_plan_{timezone.now().date()}.xlsx'
+    response['Content-Disposition'] = f'attachment; filename=sout_plan_{
+        timezone.now().date()}.xlsx'
     wb.save(response)
     return response

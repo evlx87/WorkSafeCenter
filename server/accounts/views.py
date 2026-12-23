@@ -26,7 +26,8 @@ def _csrf_failure_detail(request, form):
         return 'csrf_cookie_missing'
     if not token_in_form:
         return 'csrf_token_field_missing'
-    # Origin логируем как факт совпадения с trusted (не само значение — оно и так в origin=)
+    # Origin логируем как факт совпадения с trusted (не само значение — оно и
+    # так в origin=)
     trusted = settings.CSRF_TRUSTED_ORIGINS
     if origin != '-' and origin not in trusted:
         return f'origin_not_trusted (trusted={",".join(trusted)})'
@@ -97,7 +98,8 @@ def login_view(request):
                          errs or 'form.is_valid()=False')
             if not form.is_bound or not errs:
                 # Пустой POST/битая форма — CSRF-проверка в Django 5 делает это до is_valid:
-                # логируем отдельный признак, чтобы отличить «форма не прошла CSRF» от «поля пустые».
+                # логируем отдельный признак, чтобы отличить «форма не прошла
+                # CSRF» от «поля пустые».
                 _login_audit(request, form, None, 'csrf_check_failed',
                              _csrf_failure_detail(request, form))
     else:
@@ -105,6 +107,7 @@ def login_view(request):
     next_url = request.GET.get('next', '')
     response = render(request, 'accounts/login.html',
                       {'form': form, 'next': next_url})
-    # Если на GET не выставился csrf-cookie (Secure-флаг/сеть) — это видно в логе до POST:
+    # Если на GET не выставился csrf-cookie (Secure-флаг/сеть) — это видно в
+    # логе до POST:
     _login_audit(request, form, None, 'got_GET', 'GET login page rendered')
     return response

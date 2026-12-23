@@ -8,7 +8,13 @@ import os
 os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
 os.environ["DB_ENGINE"] = "django.db.backends.sqlite3"
 os.environ["DB_NAME"] = ":memory:"
-for key in ("DB_USER", "DB_PASSWORD", "DB_HOST", "DB_PORT", "DATABASE_URL", "DB_TEST_NAME"):
+for key in (
+    "DB_USER",
+    "DB_PASSWORD",
+    "DB_HOST",
+    "DB_PORT",
+    "DATABASE_URL",
+        "DB_TEST_NAME"):
     os.environ.pop(key, None)
 
 # Тестовые ключи: production-значения из .env не требуются.

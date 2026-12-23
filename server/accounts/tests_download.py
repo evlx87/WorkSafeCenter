@@ -51,7 +51,8 @@ def _make_employee(**kwargs):
 
 
 def _make_workplace(site, position):
-    return Workplace.objects.create(number=f"RM-DL-{next(_ids)}", position=position, site=site)
+    return Workplace.objects.create(
+        number=f"RM-DL-{next(_ids)}", position=position, site=site)
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="wsc-media-"))
@@ -71,8 +72,11 @@ class MediaProtectionTests(TestCase):
             name="Позиция скачивания", department=self.department)
         org = OrganizationSafetyInfo.objects.create(
             name_full="ООО Скачивание", inn="770000000001", ogrn="1027700000003")
-        self.site = Site.objects.create(organization=org, name="Площадка скачивания",
-                                        address="ул. Тестовая, 1", ot_responsible_name="Иванов И.И.")
+        self.site = Site.objects.create(
+            organization=org,
+            name="Площадка скачивания",
+            address="ул. Тестовая, 1",
+            ot_responsible_name="Иванов И.И.")
         self.employee = _make_employee(
             department=self.department, position=self.position)
         self.program = TrainingProgram.objects.create(
@@ -86,7 +90,10 @@ class MediaProtectionTests(TestCase):
 
     def _document(self):
         doc = Document.objects.create(
-            title=f"Документ скачивания {next(_ids)}", document_type="ORDER", category=self.category)
+            title=f"Документ скачивания {
+                next(_ids)}",
+            document_type="ORDER",
+            category=self.category)
         path = os.path.join(settings.MEDIA_ROOT, "documents", "order-1.pdf")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as f:
@@ -160,14 +167,22 @@ class MediaProtectionTests(TestCase):
         """Типы internship/electrical резолвятся и закрыты логином/объектом, без raw url."""
         self.client.login(username="admin_dl", password="pass")
         for model_key in ("internship", "electrical"):
-            response = self.client.get(reverse("accounts:download_file", kwargs={
-                                       "model": model_key, "pk": 99999}))
+            response = self.client.get(
+                reverse(
+                    "accounts:download_file",
+                    kwargs={
+                        "model": model_key,
+                        "pk": 99999}))
             self.assertEqual(response.status_code, 404)
 
     def test_download_unknown_model_404(self):
         self.client.login(username="admin_dl", password="pass")
         response = self.client.get(
-            reverse("accounts:download_file", kwargs={"model": "nope", "pk": 1}))
+            reverse(
+                "accounts:download_file",
+                kwargs={
+                    "model": "nope",
+                    "pk": 1}))
         self.assertEqual(response.status_code, 404)
 
     def test_download_missing_object_404_no_paths(self):
@@ -176,13 +191,18 @@ class MediaProtectionTests(TestCase):
                                    "model": "document", "pk": 88888}))
         self.assertEqual(response.status_code, 404)
         body = response.content.decode(errors="replace")
-        for private_path in (settings.MEDIA_ROOT, settings.BASE_DIR, str(settings.MEDIA_ROOT)):
+        for private_path in (
+            settings.MEDIA_ROOT, settings.BASE_DIR, str(
+                settings.MEDIA_ROOT)):
             self.assertNotIn(str(private_path), body)
         self.assertNotIn("88888", body)
 
     def test_download_empty_field_404(self):
         doc = Document.objects.create(
-            title=f"Пустой файл {next(_ids)}", document_type="ORDER", category=self.category)
+            title=f"Пустой файл {
+                next(_ids)}",
+            document_type="ORDER",
+            category=self.category)
         self.client.login(username="spec_dl", password="pass")
         response = self.client.get(reverse("accounts:download_file", kwargs={
                                    "model": "document", "pk": doc.pk}))
@@ -190,7 +210,10 @@ class MediaProtectionTests(TestCase):
 
     def test_download_missing_physical_file_404(self):
         doc = Document.objects.create(
-            title=f"Нет файла на диске {next(_ids)}", document_type="ORDER", category=self.category)
+            title=f"Нет файла на диске {
+                next(_ids)}",
+            document_type="ORDER",
+            category=self.category)
         doc.file = "documents/missing-on-disk.pdf"
         doc.save(update_fields=["file"])
         self.client.login(username="spec_dl", password="pass")
@@ -240,8 +263,10 @@ class MediaProtectionTests(TestCase):
         list_html = self.client.get(
             reverse("documents:documents_list")).content.decode("utf-8")
         self.assertNotIn("/media/", list_html)
-        detail_html = self.client.get(reverse("employees:employee_detail", kwargs={
-                                      "pk": self.employee.pk})).content.decode("utf-8")
+        detail_html = self.client.get(
+            reverse(
+                "employees:employee_detail", kwargs={
+                    "pk": self.employee.pk})).content.decode("utf-8")
         self.assertNotIn("/media/", detail_html)
         self.assertIn("/accounts/download/document/", list_html)
 
@@ -249,11 +274,20 @@ class MediaProtectionTests(TestCase):
         """В форме инструктажа удалён блок «Текущий файл» с raw .url (у Instruction нет document_scan)."""
         from trainings.models import Instruction, InstructionType
         instr_type = InstructionType.objects.create(
-            name="Вводный скачивания", category="SAFETY", type_name="Вводный", frequency_months=0)
+            name="Вводный скачивания",
+            category="SAFETY",
+            type_name="Вводный",
+            frequency_months=0)
         instr = Instruction.objects.create(
-            instruction_type=instr_type, employee=self.employee, training_date="2025-01-01")
+            instruction_type=instr_type,
+            employee=self.employee,
+            training_date="2025-01-01")
         self.client.login(username="admin_dl", password="pass")
-        html = self.client.get(reverse("trainings:safety_training_update", kwargs={
-                               "employee_pk": self.employee.pk, "pk": instr.pk})).content.decode("utf-8")
+        html = self.client.get(
+            reverse(
+                "trainings:safety_training_update",
+                kwargs={
+                    "employee_pk": self.employee.pk,
+                    "pk": instr.pk})).content.decode("utf-8")
         self.assertNotIn("document_scan.url", html)
         self.assertNotIn("/media/", html)

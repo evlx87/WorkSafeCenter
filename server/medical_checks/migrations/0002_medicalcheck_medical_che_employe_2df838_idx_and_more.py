@@ -14,11 +14,15 @@ class Migration(migrations.Migration):
         migrations.AddIndex(
             model_name='medicalcheck',
             index=models.Index(
-                fields=['employee', 'next_check_date'], name='medical_che_employe_2df838_idx'),
+                fields=[
+                    'employee',
+                    'next_check_date'],
+                name='medical_che_employe_2df838_idx'),
         ),
         migrations.AddIndex(
             model_name='medicalcheck',
-            index=models.Index(fields=['check_date'],
-                               name='medical_che_check_d_3b0b91_idx'),
+            index=models.Index(
+                fields=['check_date'],
+                name='medical_che_check_d_3b0b91_idx'),
         ),
     ]

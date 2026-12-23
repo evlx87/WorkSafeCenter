@@ -14,11 +14,17 @@ class Migration(migrations.Migration):
         migrations.AddIndex(
             model_name='incident',
             index=models.Index(
-                fields=['incident_type', 'incident_date'], name='incidents_i_inciden_24fc56_idx'),
+                fields=[
+                    'incident_type',
+                    'incident_date'],
+                name='incidents_i_inciden_24fc56_idx'),
         ),
         migrations.AddIndex(
             model_name='incident',
             index=models.Index(
-                fields=['employee', 'incident_date'], name='incidents_i_employe_97dde7_idx'),
+                fields=[
+                    'employee',
+                    'incident_date'],
+                name='incidents_i_employe_97dde7_idx'),
         ),
     ]

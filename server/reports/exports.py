@@ -142,7 +142,8 @@ def _excel_value(value: Any) -> Any:
     return str(value)
 
 
-def _column_widths(rows: Sequence[Sequence[Any]], columns: Sequence[str]) -> list[int]:
+def _column_widths(rows: Sequence[Sequence[Any]],
+                   columns: Sequence[str]) -> list[int]:
     """Оценка ширины колонок по содержимому (от 10 до 50 знаков)."""
     widths = []
     for index, header in enumerate(columns):
@@ -155,7 +156,9 @@ def _column_widths(rows: Sequence[Sequence[Any]], columns: Sequence[str]) -> lis
     return widths
 
 
-def _estimate_row_height(values: Sequence[Any], widths: Sequence[int]) -> float:
+def _estimate_row_height(
+        values: Sequence[Any],
+        widths: Sequence[int]) -> float:
     """Высота строки при переносе текста (Excel не пересчитывает её сам)."""
     lines = 1
     for value, width in zip(values, widths):
@@ -252,7 +255,10 @@ def render_xlsx(report: ReportDocument) -> bytes:
             values, widths)
 
     # Автофильтр и закрепление шапки — только когда есть строка заголовков.
-    sheet.auto_filter.ref = f'A{header_row}:{last_letter}{max(header_row, data_row)}'
+    sheet.auto_filter.ref = f'A{header_row}:{last_letter}{
+        max(
+            header_row,
+            data_row)}'
     sheet.freeze_panes = f'A{header_row + 1}'
 
     # Печать: ориентация по ширине таблицы, вписывание по ширине страницы.
@@ -296,7 +302,8 @@ def _bundled_font_dir() -> Path:
     return Path(settings.BASE_DIR) / 'static' / 'fonts'
 
 
-def _font_candidates(font_dir: str | None) -> list[tuple[str, Path, Path | None]]:
+def _font_candidates(
+        font_dir: str | None) -> list[tuple[str, Path, Path | None]]:
     """Пары «обычный/жирный» шрифты в порядке приоритета.
 
     Сначала идёт комплект из репозитория (Liberation Sans, OFL), затем
@@ -322,14 +329,18 @@ def _font_candidates(font_dir: str | None) -> list[tuple[str, Path, Path | None]
         Path('/usr/share/fonts/TTF'),
     ):
         candidates.append(
-            (('ReportSans'), base / 'DejaVuSans.ttf', base / 'DejaVuSans-Bold.ttf'))
+            (('ReportSans'),
+             base / 'DejaVuSans.ttf',
+             base / 'DejaVuSans-Bold.ttf'))
     for base in (
         Path('/usr/share/fonts/truetype/liberation'),
         Path('/usr/share/fonts/truetype/liberation2'),
         Path('/usr/share/fonts/liberation'),
     ):
         candidates.append(
-            ('ReportSans', base / 'LiberationSans-Regular.ttf', base / 'LiberationSans-Bold.ttf'))
+            ('ReportSans',
+             base / 'LiberationSans-Regular.ttf',
+             base / 'LiberationSans-Bold.ttf'))
     return candidates
 
 
@@ -371,13 +382,18 @@ def register_pdf_fonts(font_dir: str | None = None) -> FontSet:
                 italic=regular.fontName,
                 boldItalic=bold.fontName,
             )
-            font_set = FontSet(regular=regular.fontName, bold=bold.fontName,
-                               supports_cyrillic=True, source=str(regular_path))
+            font_set = FontSet(
+                regular=regular.fontName,
+                bold=bold.fontName,
+                supports_cyrillic=True,
+                source=str(regular_path))
             _FONT_CACHE[cache_key] = font_set
             return font_set
         except Exception:  # noqa: BLE001 — битый/нечитаемый шрифт не должен ломать экспорт
             logger.warning(
-                'Не удалось зарегистрировать шрифт %s, пробуем следующий', regular_path, exc_info=True)
+                'Не удалось зарегистрировать шрифт %s, пробуем следующий',
+                regular_path,
+                exc_info=True)
             continue
 
     font_set = FontSet(regular='Helvetica', bold='Helvetica-Bold',
@@ -389,12 +405,17 @@ def register_pdf_fonts(font_dir: str | None = None) -> FontSet:
             vera = TTFont('Vera', str(vera_path))
             pdfmetrics.registerFont(vera)
             pdfmetrics.registerFontFamily(
-                'Vera', normal='Vera', bold='Vera', italic='Vera', boldItalic='Vera')
+                'Vera',
+                normal='Vera',
+                bold='Vera',
+                italic='Vera',
+                boldItalic='Vera')
             font_set = FontSet(regular='Vera', bold='Vera',
                                supports_cyrillic=False, source='Vera.ttf')
     except Exception:  # noqa: BLE001
         logger.warning(
-            'Не удалось зарегистрировать Vera, используем Helvetica', exc_info=True)
+            'Не удалось зарегистрировать Vera, используем Helvetica',
+            exc_info=True)
 
     logger.warning(
         'В PDF будет использован шрифт без кириллицы (%s). Скопируйте LiberationSans-*.ttf в static/fonts.',
@@ -417,7 +438,12 @@ def _pdf_markup(value: Any) -> str:
 class _NumberedCanvas(canvas.Canvas):
     """Canvas, который печатает «Страница X из Y» после подсчёта всех страниц."""
 
-    def __init__(self, *args: Any, footer_left: str = 'WorkSafeCenter', footer_font: str = 'Helvetica', **kwargs: Any) -> None:
+    def __init__(
+            self,
+            *args: Any,
+            footer_left: str = 'WorkSafeCenter',
+            footer_font: str = 'Helvetica',
+            **kwargs: Any) -> None:
         self._footer_left = footer_left
         self._footer_font = footer_font
         self._saved_page_states: list[dict[str, Any]] = []
@@ -456,7 +482,9 @@ def _footer_text(text: str) -> str:
     return text if len(text) <= 100 else text[:99] + '…'
 
 
-def _pdf_column_widths(report: ReportDocument, available_width: float) -> list[float]:
+def _pdf_column_widths(
+        report: ReportDocument,
+        available_width: float) -> list[float]:
     """Пропорциональные ширины колонок с учётом длины содержимого."""
     weights: list[float] = []
     for index, header in enumerate(report.columns):
@@ -479,7 +507,10 @@ def _pdf_row_backgrounds(data_rows: int) -> list[tuple]:
     return commands
 
 
-def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
+def render_pdf(
+        report: ReportDocument,
+        *,
+        font_dir: str | None = None) -> bytes:
     """Формирует PDF (A4) средствами reportlab Platypus."""
     fonts = register_pdf_fonts(font_dir)
     is_landscape = _is_landscape(report)
@@ -492,42 +523,87 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
 
     regular, bold = fonts.regular, fonts.bold
     title_style = ParagraphStyle(
-        'ReportTitle', fontName=bold, fontSize=15 if is_landscape else 17, leading=20,
-        textColor=colors.HexColor('#16324f'), spaceAfter=2 * mm, alignment=TA_LEFT, wordWrap='CJK',
+        'ReportTitle',
+        fontName=bold,
+        fontSize=15 if is_landscape else 17,
+        leading=20,
+        textColor=colors.HexColor('#16324f'),
+        spaceAfter=2 * mm,
+        alignment=TA_LEFT,
+        wordWrap='CJK',
     )
     subtitle_style = ParagraphStyle(
-        'ReportSubtitle', fontName=regular, fontSize=9, leading=12, textColor=colors.HexColor('#405266'),
+        'ReportSubtitle',
+        fontName=regular,
+        fontSize=9,
+        leading=12,
+        textColor=colors.HexColor('#405266'),
         spaceAfter=1 * mm,
     )
     meta_style = ParagraphStyle(
-        'ReportMeta', fontName=regular, fontSize=8, leading=10.5, textColor=colors.HexColor('#6b7785'),
+        'ReportMeta',
+        fontName=regular,
+        fontSize=8,
+        leading=10.5,
+        textColor=colors.HexColor('#6b7785'),
     )
     section_style = ParagraphStyle(
-        'ReportSection', fontName=bold, fontSize=10.5, leading=13, textColor=colors.HexColor('#16324f'),
-        spaceBefore=3 * mm, spaceAfter=1.5 * mm,
+        'ReportSection',
+        fontName=bold,
+        fontSize=10.5,
+        leading=13,
+        textColor=colors.HexColor('#16324f'),
+        spaceBefore=3 * mm,
+        spaceAfter=1.5 * mm,
     )
     warning_style = ParagraphStyle(
-        'ReportWarning', fontName=bold, fontSize=8.5, leading=11.5, textColor=colors.HexColor('#8a1c1c'),
-        backColor=colors.HexColor('#fdecea'), borderColor=colors.HexColor('#d9534f'), borderWidth=0.5,
-        borderPadding=4, spaceBefore=2 * mm, spaceAfter=1 * mm,
+        'ReportWarning',
+        fontName=bold,
+        fontSize=8.5,
+        leading=11.5,
+        textColor=colors.HexColor('#8a1c1c'),
+        backColor=colors.HexColor('#fdecea'),
+        borderColor=colors.HexColor('#d9534f'),
+        borderWidth=0.5,
+        borderPadding=4,
+        spaceBefore=2 * mm,
+        spaceAfter=1 * mm,
     )
     summary_style = ParagraphStyle(
         'Summary', fontName=regular, fontSize=9, leading=12, wordWrap='CJK')
     summary_label_style = ParagraphStyle(
         'SummaryLabel', parent=summary_style, fontName=bold)
     note_style = ParagraphStyle(
-        'ReportNote', fontName=regular, fontSize=7.5, leading=10, textColor=colors.HexColor('#5f6b7a'),
+        'ReportNote',
+        fontName=regular,
+        fontSize=7.5,
+        leading=10,
+        textColor=colors.HexColor('#5f6b7a'),
         spaceBefore=2 * mm,
     )
     empty_style = ParagraphStyle(
-        'ReportEmpty', fontName=regular, fontSize=9.5, leading=13, textColor=colors.HexColor('#5f6b7a'),
+        'ReportEmpty',
+        fontName=regular,
+        fontSize=9.5,
+        leading=13,
+        textColor=colors.HexColor('#5f6b7a'),
         spaceBefore=2 * mm,
     )
     header_cell_style = ParagraphStyle(
-        'ReportHeaderCell', fontName=bold, fontSize=7.6, leading=9.4, textColor=colors.white, wordWrap='CJK',
+        'ReportHeaderCell',
+        fontName=bold,
+        fontSize=7.6,
+        leading=9.4,
+        textColor=colors.white,
+        wordWrap='CJK',
     )
     body_cell_style = ParagraphStyle(
-        'ReportCell', fontName=regular, fontSize=7.6, leading=9.4, textColor=colors.HexColor('#1c2733'), wordWrap='CJK',
+        'ReportCell',
+        fontName=regular,
+        fontSize=7.6,
+        leading=9.4,
+        textColor=colors.HexColor('#1c2733'),
+        wordWrap='CJK',
     )
 
     story: list[Any] = [Paragraph(_pdf_markup(report.title), title_style)]
@@ -535,7 +611,11 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
         story.append(Paragraph(_pdf_markup(report.subtitle), subtitle_style))
     generated = report.generated_at or timezone.localdate()
     story.append(
-        Paragraph(f'Дата формирования: {escape(format_date(generated))}', meta_style))
+        Paragraph(
+            f'Дата формирования: {
+                escape(
+                    format_date(generated))}',
+            meta_style))
 
     full_text = ' '.join(
         [report.title, report.subtitle, *report.columns,
@@ -543,12 +623,11 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
          *(label for label, _ in report.summary)]
     )
     if not fonts.supports_cyrillic and _CYRILLIC_RE.search(full_text):
-        story.append(Paragraph(
-            'Warning: the PDF font does not support Cyrillic characters. '
-            'Place LiberationSans-Regular.ttf and LiberationSans-Bold.ttf into static/fonts '
-            'to render Russian text correctly.',
-            warning_style,
-        ))
+        story.append(
+            Paragraph(
+                'Warning: the PDF font does not support Cyrillic characters. '
+                'Place LiberationSans-Regular.ttf and LiberationSans-Bold.ttf into static/fonts '
+                'to render Russian text correctly.', warning_style, ))
 
     if report.summary:
         story.append(Paragraph('Сводка', section_style))
@@ -558,8 +637,13 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
              Paragraph(_pdf_markup(value), summary_style)]
             for label, value in report.summary
         ]
-        summary_table = Table(summary_data, colWidths=[
-                              label_width, available_width - label_width], hAlign='LEFT')
+        summary_table = Table(
+            summary_data,
+            colWidths=[
+                label_width,
+                available_width -
+                label_width],
+            hAlign='LEFT')
         summary_table.setStyle(TableStyle([
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
             ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#eef2f6')),
@@ -610,8 +694,11 @@ def render_pdf(report: ReportDocument, *, font_dir: str | None = None) -> bytes:
 
     def make_canvas(*args: Any, **kwargs: Any) -> _NumberedCanvas:
         return _NumberedCanvas(
-            *args, footer_left=f'{report.title} | WorkSafeCenter', footer_font=fonts.regular, **kwargs
-        )
+            *args,
+            footer_left=f'{
+                report.title} | WorkSafeCenter',
+            footer_font=fonts.regular,
+            **kwargs)
 
     buffer = BytesIO()
     document = SimpleDocTemplate(
@@ -643,7 +730,8 @@ def render_report(report: ReportDocument, fmt: str) -> tuple[bytes, str, str]:
     return render_pdf(report), PDF_CONTENT_TYPE, report.file_name('pdf')
 
 
-def build_response(report: ReportDocument, fmt: str | None = 'xlsx') -> HttpResponse:
+def build_response(report: ReportDocument, fmt: str |
+                   None = 'xlsx') -> HttpResponse:
     """Формирует HTTP-ответ со скачиванием отчёта в формате XLSX/PDF.
 
     Неизвестный формат — 400 с понятным текстом (без утечки деталей).

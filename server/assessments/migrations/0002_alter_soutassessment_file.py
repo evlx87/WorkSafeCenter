@@ -14,7 +14,12 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='soutassessment',
             name='file',
-            field=models.FileField(blank=True, null=True, upload_to='sout/reports/', validators=[
-                                   trainings.validators.validate_pdf_or_image], verbose_name='Скан карты СОУТ'),
+            field=models.FileField(
+                blank=True,
+                null=True,
+                upload_to='sout/reports/',
+                validators=[
+                    trainings.validators.validate_pdf_or_image],
+                verbose_name='Скан карты СОУТ'),
         ),
     ]

@@ -18,19 +18,29 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='employee',
             name='department',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL,
-                                    to='organization.department', verbose_name='Отдел'),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to='organization.department',
+                verbose_name='Отдел'),
         ),
         migrations.AddField(
             model_name='employee',
             name='position',
-            field=models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL,
-                                    to='organization.position', verbose_name='Должность'),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to='organization.position',
+                verbose_name='Должность'),
         ),
         migrations.AddField(
             model_name='employee',
             name='workplace',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
-                                    to='assessments.workplace', verbose_name='Рабочее место'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to='assessments.workplace',
+                verbose_name='Рабочее место'),
         ),
     ]

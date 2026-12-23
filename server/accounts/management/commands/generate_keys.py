@@ -21,8 +21,7 @@ class Command(BaseCommand):
             '--output-dir',
             type=str,
             default=None,
-            help='Директория для сохранения файла-ключа (по умолчанию: KEYS_DIR)'
-        )
+            help='Директория для сохранения файла-ключа (по умолчанию: KEYS_DIR)')
         parser.add_argument(
             '--force',
             action='store_true',

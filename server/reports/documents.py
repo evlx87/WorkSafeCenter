@@ -22,7 +22,8 @@ def organization_subtitle() -> str:
     if info is None or not info.name_full:
         return ''
     parts = [info.name_full]
-    for label, value in (('ИНН', info.inn), ('КПП', info.kpp), ('ОГРН', info.ogrn)):
+    for label, value in (
+            ('ИНН', info.inn), ('КПП', info.kpp), ('ОГРН', info.ogrn)):
         if value:
             parts.append(f'{label} {value}')
     return ' · '.join(parts)
@@ -144,7 +145,8 @@ def build_overdue_trainings_document(report: dict[str, Any]) -> ReportDocument:
     )
 
 
-def build_overdue_medical_checks_document(report: dict[str, Any]) -> ReportDocument:
+def build_overdue_medical_checks_document(
+        report: dict[str, Any]) -> ReportDocument:
     rows = []
     for item in report['items']:
         rows.append([
@@ -179,7 +181,8 @@ def build_overdue_medical_checks_document(report: dict[str, Any]) -> ReportDocum
 # ---------------------------------------------------------------------------
 
 
-def build_incident_statistics_document(report: dict[str, Any]) -> ReportDocument:
+def build_incident_statistics_document(
+        report: dict[str, Any]) -> ReportDocument:
     rows = [
         [item.type_name, item.count, item.share]
         for item in report['items']
@@ -319,7 +322,8 @@ def build_risks_document(report: dict[str, Any]) -> ReportDocument:
 # ---------------------------------------------------------------------------
 
 
-def build_compliance_dashboard_document(report: dict[str, Any]) -> ReportDocument:
+def build_compliance_dashboard_document(
+        report: dict[str, Any]) -> ReportDocument:
     rows = []
     for item in report['employees_with_issues']:
         rows.append([
@@ -355,7 +359,8 @@ def build_compliance_dashboard_document(report: dict[str, Any]) -> ReportDocumen
     )
 
 
-def build_compliance_employee_document(report: dict[str, Any]) -> ReportDocument:
+def build_compliance_employee_document(
+        report: dict[str, Any]) -> ReportDocument:
     employee = report['employee']
     compliance = report['compliance']
     rows: list[list[Any]] = []

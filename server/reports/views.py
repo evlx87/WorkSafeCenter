@@ -69,22 +69,33 @@ __all__ = [
 @report_access
 def reports_index(request):
     """Главная страница центра отчётов со сводными показателями."""
-    return render(request, 'reports/reports_index.html', get_reports_overview())
+    return render(
+        request,
+        'reports/reports_index.html',
+        get_reports_overview())
 
 
 @report_access
 def overdue_trainings_report(request):
-    return render(request, 'reports/overdue_trainings.html', get_overdue_trainings())
+    return render(
+        request,
+        'reports/overdue_trainings.html',
+        get_overdue_trainings())
 
 
 @report_access
 def export_overdue_trainings(request, format=None):
-    return build_response(build_overdue_trainings_document(get_overdue_trainings()), format)
+    return build_response(
+        build_overdue_trainings_document(
+            get_overdue_trainings()), format)
 
 
 @report_access
 def overdue_medical_checks_report(request):
-    return render(request, 'reports/overdue_medical_checks.html', get_overdue_medical_checks())
+    return render(
+        request,
+        'reports/overdue_medical_checks.html',
+        get_overdue_medical_checks())
 
 
 @report_access
@@ -97,25 +108,36 @@ def export_overdue_medical_checks(request, format=None):
 
 @report_access
 def incident_statistics_report(request):
-    return render(request, 'reports/incident_statistics.html', get_incident_statistics())
+    return render(
+        request,
+        'reports/incident_statistics.html',
+        get_incident_statistics())
 
 
 @report_access
 def export_incident_statistics(request, format=None):
-    return build_response(build_incident_statistics_document(get_incident_statistics()), format)
+    return build_response(
+        build_incident_statistics_document(
+            get_incident_statistics()), format)
 
 
 @report_access
 def training_plan_report(request):
     """План-график обучения с фильтрами по программе, категории и горизонту."""
-    return render(request, 'reports/training_plan.html', get_training_plan(request.GET))
+    return render(
+        request,
+        'reports/training_plan.html',
+        get_training_plan(
+            request.GET))
 
 
 @report_access
 def export_training_plan_excel(request):
     """Экспорт плана обучения (по умолчанию XLSX; ``?format=pdf`` — PDF)."""
     plan = get_training_plan(request.GET)
-    return build_response(build_training_plan_document(plan), request.GET.get('format'))
+    return build_response(
+        build_training_plan_document(plan),
+        request.GET.get('format'))
 
 
 @report_access
@@ -130,12 +152,17 @@ def export_sout_report(request, format=None):
 
 @report_access
 def documents_report(request):
-    return render(request, 'reports/documents_report.html', get_documents_report())
+    return render(
+        request,
+        'reports/documents_report.html',
+        get_documents_report())
 
 
 @report_access
 def export_documents_report(request, format=None):
-    return build_response(build_documents_document(get_documents_report()), format)
+    return build_response(
+        build_documents_document(
+            get_documents_report()), format)
 
 
 @report_access
@@ -160,7 +187,9 @@ class ComplianceDashboardView(View):
 
 @report_access
 def export_compliance_dashboard(request, format=None):
-    return build_response(build_compliance_dashboard_document(get_compliance_dashboard()), format)
+    return build_response(
+        build_compliance_dashboard_document(
+            get_compliance_dashboard()), format)
 
 
 @report_access

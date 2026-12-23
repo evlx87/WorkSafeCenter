@@ -20,7 +20,8 @@ class SafeAdminFileWidget(AdminFileWidget):
         if self.is_initial(value):
             name = getattr(value, "name", None)
             if name:
-                return os.path.basename(str(name).replace("\\", "/")).rsplit("/", 1)[-1]
+                return os.path.basename(
+                    str(name).replace("\\", "/")).rsplit("/", 1)[-1]
         return None
 
     def get_context(self, name, value, attrs):

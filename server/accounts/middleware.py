@@ -12,7 +12,8 @@ class LoginRequiredMiddleware:
             get_user(request)
 
         login_url = "/accounts/login/"
-        # Health-check доступен мониторингу и nginx без сессии и не содержит данных.
+        # Health-check доступен мониторингу и nginx без сессии и не содержит
+        # данных.
         if request.path == "/healthz/":
             return self.get_response(request)
 
@@ -37,7 +38,8 @@ class LoginRequiredMiddleware:
 
         # Любые внутренние маршруты /accounts/ кроме страницы входа требуют
         # авторизации и должны уводить на логин с сохранением next.
-        if not path.startswith("/accounts/login") and path.startswith("/accounts/"):
+        if not path.startswith(
+                "/accounts/login") and path.startswith("/accounts/"):
             # /accounts/api/ — REST-эндпоинты тонкого клиента: аутентификация
             # собственными средствами (токен агента у unread, role_required у
             # записи), поэтому сессия здесь не требуется. Каждый новый маршрут

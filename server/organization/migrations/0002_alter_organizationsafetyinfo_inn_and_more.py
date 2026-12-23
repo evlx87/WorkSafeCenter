@@ -15,18 +15,33 @@ class Migration(migrations.Migration):
             model_name='organizationsafetyinfo',
             name='inn',
             field=models.CharField(
-                blank=True, default='', max_length=12, null=True, unique=True, verbose_name='ИНН'),
+                blank=True,
+                default='',
+                max_length=12,
+                null=True,
+                unique=True,
+                verbose_name='ИНН'),
         ),
         migrations.AlterField(
             model_name='organizationsafetyinfo',
             name='ogrn',
             field=models.CharField(
-                blank=True, default='', max_length=15, null=True, unique=True, verbose_name='ОГРН'),
+                blank=True,
+                default='',
+                max_length=15,
+                null=True,
+                unique=True,
+                verbose_name='ОГРН'),
         ),
         migrations.AlterField(
             model_name='site',
             name='organization',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE,
-                                    related_name='sites', to='organization.organizationsafetyinfo', verbose_name='Организация'),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name='sites',
+                to='organization.organizationsafetyinfo',
+                verbose_name='Организация'),
         ),
     ]

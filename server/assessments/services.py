@@ -11,7 +11,9 @@ def check_sout_deadlines():
     for wp in workplaces:
         status = wp.sout_status
         if status in ['not_conducted', 'expired', 'warning']:
-            msg = f"Требуется проведение СОУТ для РМ №{wp.number} ({wp.position})"
+            msg = f"Требуется проведение СОУТ для РМ №{
+                wp.number} ({
+                wp.position})"
 
             # Создаем уведомление, если такого еще нет (чтобы не спамить)
             Notification.objects.get_or_create(

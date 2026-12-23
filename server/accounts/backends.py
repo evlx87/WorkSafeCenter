@@ -32,15 +32,18 @@ class CertificateAuthBackend(ModelBackend):
         try:
             profile = UserProfile.objects.get(user=user)
         except UserProfile.DoesNotExist:
-            # Профиля нет — 2FA не включён для пользователя, логин/пароля достаточно.
+            # Профиля нет — 2FA не включён для пользователя, логин/пароля
+            # достаточно.
             return user
 
         # 2. Токен не выдавался (пусто) или истёк — файл-ключ не требуется:
-        #    2FA не активен до первой генерации ключа (generate_keys). Не блокируем вход.
+        # 2FA не активен до первой генерации ключа (generate_keys). Не
+        # блокируем вход.
         if not profile.auth_token_hash or profile.is_token_expired():
             return user
 
-        # 3. 2FA активен (выдан непросроченный токен) — файл-ключ обязателен и проверяется.
+        # 3. 2FA активен (выдан непросроченный токен) — файл-ключ обязателен и
+        # проверяется.
         if not auth_file:
             return None
 

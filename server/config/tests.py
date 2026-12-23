@@ -123,8 +123,7 @@ class ProductionSettingsTests(SimpleTestCase):
                 '    pass\n'
                 'else:\n'
                 '    raise AssertionError("MEDIA_URL must be disabled")\n'
-                'print("production-ok")\n'
-            )
+                'print("production-ok")\n')
             code = 'from pathlib import Path\n' + code
             result = _run_python(code, env_file=env_file)
             self.assertEqual(result.returncode, 0, result.stderr)

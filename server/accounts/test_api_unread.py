@@ -132,7 +132,8 @@ class UnreadUrlRegistrationTests(SimpleTestCase):
         from accounts import urls as accounts_urls
 
         def routes():
-            return [str(pattern.pattern) for pattern in accounts_urls.urlpatterns]
+            return [str(pattern.pattern)
+                    for pattern in accounts_urls.urlpatterns]
 
         env = _env_without('CLIENT_MODE')
         with mock.patch.dict(os.environ, env, clear=True):

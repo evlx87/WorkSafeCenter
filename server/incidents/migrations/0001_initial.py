@@ -16,17 +16,36 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='Incident',
             fields=[
-                ('id', models.BigAutoField(auto_created=True,
-                 primary_key=True, serialize=False, verbose_name='ID')),
-                ('incident_type', models.CharField(choices=[('ACCIDENT', 'Несчастный случай'), (
-                    'MICROTRAUMA', 'Микротравма')], max_length=20, verbose_name='Тип инцидента')),
-                ('incident_date', models.DateTimeField(
-                    verbose_name='Дата и время')),
-                ('description', models.TextField(verbose_name='Описание')),
-                ('actions_taken', models.TextField(
-                    blank=True, verbose_name='Принятые меры')),
-                ('employee', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE,
-                 to='employees.employee', verbose_name='Работник')),
+                ('id',
+                 models.BigAutoField(
+                     auto_created=True,
+                     primary_key=True,
+                     serialize=False,
+                     verbose_name='ID')),
+                ('incident_type',
+                 models.CharField(
+                     choices=[
+                         ('ACCIDENT',
+                          'Несчастный случай'),
+                         ('MICROTRAUMA',
+                          'Микротравма')],
+                     max_length=20,
+                     verbose_name='Тип инцидента')),
+                ('incident_date',
+                 models.DateTimeField(
+                     verbose_name='Дата и время')),
+                ('description',
+                 models.TextField(
+                     verbose_name='Описание')),
+                ('actions_taken',
+                 models.TextField(
+                     blank=True,
+                     verbose_name='Принятые меры')),
+                ('employee',
+                 models.ForeignKey(
+                     on_delete=django.db.models.deletion.CASCADE,
+                     to='employees.employee',
+                     verbose_name='Работник')),
             ],
             options={
                 'verbose_name': 'Инцидент',

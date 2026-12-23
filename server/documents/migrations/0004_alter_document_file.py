@@ -15,7 +15,14 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='document',
             name='file',
-            field=models.FileField(blank=True, null=True, upload_to='documents/', validators=[
-                                   trainings.validators.validate_pdf_or_image, documents.models.validate_file_extension, documents.models.validate_file_size], verbose_name='Файл'),
+            field=models.FileField(
+                blank=True,
+                null=True,
+                upload_to='documents/',
+                validators=[
+                    trainings.validators.validate_pdf_or_image,
+                    documents.models.validate_file_extension,
+                    documents.models.validate_file_size],
+                verbose_name='Файл'),
         ),
     ]

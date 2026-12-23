@@ -15,11 +15,17 @@ class Migration(migrations.Migration):
         migrations.AddIndex(
             model_name='employee',
             index=models.Index(
-                fields=['is_active', 'termination_date'], name='employees_e_is_acti_833d55_idx'),
+                fields=[
+                    'is_active',
+                    'termination_date'],
+                name='employees_e_is_acti_833d55_idx'),
         ),
         migrations.AddIndex(
             model_name='employee',
             index=models.Index(
-                fields=['last_name', 'first_name'], name='employees_e_last_na_99a4c0_idx'),
+                fields=[
+                    'last_name',
+                    'first_name'],
+                name='employees_e_last_na_99a4c0_idx'),
         ),
     ]

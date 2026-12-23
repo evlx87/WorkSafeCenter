@@ -16,22 +16,33 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='document',
             name='file',
-            field=models.FileField(blank=True, null=True, upload_to='documents/', validators=[
-                                   trainings.validators.validate_pdf_or_image, documents.models.validate_file_extension], verbose_name='Файл'),
+            field=models.FileField(
+                blank=True,
+                null=True,
+                upload_to='documents/',
+                validators=[
+                    trainings.validators.validate_pdf_or_image,
+                    documents.models.validate_file_extension],
+                verbose_name='Файл'),
         ),
         migrations.AddIndex(
             model_name='document',
             index=models.Index(
-                fields=['category', 'end_date'], name='documents_d_categor_76e554_idx'),
+                fields=[
+                    'category',
+                    'end_date'],
+                name='documents_d_categor_76e554_idx'),
         ),
         migrations.AddIndex(
             model_name='document',
-            index=models.Index(fields=['end_date'],
-                               name='documents_d_end_dat_aa4ddd_idx'),
+            index=models.Index(
+                fields=['end_date'],
+                name='documents_d_end_dat_aa4ddd_idx'),
         ),
         migrations.AddIndex(
             model_name='document',
-            index=models.Index(fields=['upload_date'],
-                               name='documents_d_upload__301055_idx'),
+            index=models.Index(
+                fields=['upload_date'],
+                name='documents_d_upload__301055_idx'),
         ),
     ]
