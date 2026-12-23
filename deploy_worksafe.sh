@@ -395,31 +395,82 @@ sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py check --fail-l
 
 # ---------------- 8/10 Первичные пользователи (пароли только в secrets/root) ----------------
 # Админ: staff + ROLE_ADMIN через assign_role. Существующего не меняем/пароль не сбрасываем.
-ADMIN_EXISTS="$(sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py shell -c \
-  "from django.contrib.auth.models import User; import sys; sys.exit(0 if User.objects.filter(username='${ADMIN_USERNAME}').exists() else 1)" 2>/dev/null || echo "1")"
-if [[ "$ADMIN_EXISTS" -eq 0 ]]; then
+# Python-код manage.py shell — временными файлами (heredoc с квотирующим ограничителем 'PY':
+# НОЛЬ bash-расширений внутри), значения — через sudo env (env_reset sudo не пропускает; env
+# задаёт переменные python-процессу явно). Урок прогона 77b18e9: на сервере "objects:
+# unbound variable" (строка 400) при чистом файле в git (нет $objects, все $-переменные
+# определены), чистом bash -n и чистом изолированном воспроизведении строк 398-400 в bash —
+# точный источник рантайма не подтверждён; inline-паттерн (Python-код в двойных кавычках
+# рядом с ${VAR} и User.objects) убран как хрупкий, логика полностью та же.
+_USERS_PY="$(mktemp -d)"
+chmod 700 "${_USERS_PY}"
+trap 'rm -rf "${_USERS_PY}"' EXIT
+cat > "${_USERS_PY}/user_exists.py" <<'PY'
+import os
+import sys
+
+from django.contrib.auth.models import User
+
+sys.exit(0 if User.objects.filter(username=os.environ["WSC_USERNAME"]).exists() else 1)
+PY
+cat > "${_USERS_PY}/create_admin.py" <<'PY'
+import os
+
+from django.contrib.auth.models import User
+
+from accounts.models import assign_role, ROLE_ADMIN
+
+u = User.objects.create_superuser(
+    os.environ["WSC_ADMIN_USERNAME"],
+    os.environ["WSC_ADMIN_EMAIL"],
+    os.environ["WSC_ADMIN_PASS"],
+)
+u.is_staff = True
+u.is_active = True
+u.save()
+assign_role(u, ROLE_ADMIN)
+print("admin created")
+PY
+cat > "${_USERS_PY}/create_test.py" <<'PY'
+import os
+
+from django.contrib.auth.models import User
+
+from accounts.models import assign_role, ROLE_OBSERVER
+
+u = User.objects.create_user(
+    os.environ["WSC_TEST_USERNAME"],
+    os.environ["WSC_TEST_EMAIL"],
+    os.environ["WSC_TEST_PASS"],
+)
+u.is_active = True
+u.save()
+assign_role(u, ROLE_OBSERVER)
+print("testuser created")
+PY
+
+if sudo -u "$PROJECT_USER" env WSC_USERNAME="${ADMIN_USERNAME}" \
+    "${DEPLOY_VENV_DIR}/bin/python" manage.py shell < "${_USERS_PY}/user_exists.py" >/dev/null 2>&1; then
   log "администратор ${ADMIN_USERNAME} уже существует — не меняем"
 else
   ADMIN_PASS="$(gen_secret)"
-  sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py shell -c \
-    "from django.contrib.auth.models import User; from django.contrib.auth.password_validation import validate_password; from accounts.models import assign_role, ROLE_ADMIN; \
-u = User.objects.create_superuser('${ADMIN_USERNAME}', '${ADMIN_EMAIL}', '${ADMIN_PASS}'); u.is_staff=True; u.is_active=True; u.save(); assign_role(u, ROLE_ADMIN); print('admin created')" || die "не удалось создать администратора"
+  sudo -u "$PROJECT_USER" env WSC_ADMIN_USERNAME="${ADMIN_USERNAME}" WSC_ADMIN_EMAIL="${ADMIN_EMAIL}" WSC_ADMIN_PASS="${ADMIN_PASS}" \
+    "${DEPLOY_VENV_DIR}/bin/python" manage.py shell < "${_USERS_PY}/create_admin.py" || die "не удалось создать администратора"
   printf 'admin: %s\n' "${ADMIN_USERNAME}" > "${INITIAL_CREDENTIALS}"
   printf 'password: %s\n' "${ADMIN_PASS}" >> "${INITIAL_CREDENTIALS}"
 fi
 if [[ "$WITH_TEST_USER" == "yes" ]]; then
-  if ! sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py shell -c \
-    "from django.contrib.auth.models import User; import sys; sys.exit(0 if User.objects.filter(username='${TEST_USERNAME}').exists() else 1)" 2>/dev/null; then
+  if sudo -u "$PROJECT_USER" env WSC_USERNAME="${TEST_USERNAME}" \
+      "${DEPLOY_VENV_DIR}/bin/python" manage.py shell < "${_USERS_PY}/user_exists.py" >/dev/null 2>&1; then
+    log "наблюдатель ${TEST_USERNAME} уже существует — не меняем"
+  else
     TEST_PASS="$(gen_secret)"
-    sudo -u "$PROJECT_USER" "${DEPLOY_VENV_DIR}/bin/python" manage.py shell -c \
-      "from django.contrib.auth.models import User; from accounts.models import assign_role, ROLE_OBSERVER; \
-u = User.objects.create_user('${TEST_USERNAME}', '${TEST_EMAIL}', '${TEST_PASS}'); u.is_active=True; u.save(); assign_role(u, ROLE_OBSERVER); print('testuser created')" || die "не удалось создать наблюдателя"
+    sudo -u "$PROJECT_USER" env WSC_TEST_USERNAME="${TEST_USERNAME}" WSC_TEST_EMAIL="${TEST_EMAIL}" WSC_TEST_PASS="${TEST_PASS}" \
+      "${DEPLOY_VENV_DIR}/bin/python" manage.py shell < "${_USERS_PY}/create_test.py" || die "не удалось создать наблюдателя"
     printf 'testuser: %s\n' "${TEST_USERNAME}" >> "${INITIAL_CREDENTIALS}"
     printf 'password: %s\n' "${TEST_PASS}" >> "${INITIAL_CREDENTIALS}"
     chmod 600 "${INITIAL_CREDENTIALS}"
     log "наблюдатель создан; данные в ${INITIAL_CREDENTIALS} (не печатаем)"
-  else
-    log "наблюдатель ${TEST_USERNAME} уже существует — не меняем"
   fi
 fi
 
