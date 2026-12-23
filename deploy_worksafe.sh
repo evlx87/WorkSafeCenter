@@ -545,7 +545,11 @@ fi
 
 # ---------------- Health-проверка (без секретов в выводе) ----------------
 _LOCAL_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost/accounts/login/ 2>/dev/null || echo "000")
-_REAL_IP=$(ip -4 addr show vmnet8 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -n1)
+# vmnet8 — интерфейс старой тестовой ВМ (отладочные прогоны); на реальной машине его НЕТ:
+# ip завершается ошибкой, pipefail+set -e роняли скрипт до fallback строкой ниже — || true
+# делает зонд best-effort (факт: прогон 9ceacf3 — "сбой на строке 548" дважды (subshell+main
+# shell, errtrace) на сервере без vmnet8, после успешно поднятых gunicorn/nginx).
+_REAL_IP=$(ip -4 addr show vmnet8 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -n1 || true)
 [ -n "${_REAL_IP}" ] || _REAL_IP="${SERVER_NAME}"
 _IP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://${_REAL_IP}/accounts/login/" 2>/dev/null || echo "000")
 log "health: localhost=${_LOCAL_STATUS} server=${_IP_STATUS} (ожидание 200/302, не 400/404/500/502/000)"
