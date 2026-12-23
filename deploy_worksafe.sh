@@ -331,7 +331,8 @@ fi
 until pg_isready -h "$PG_HOST" -p "$PG_PORT" >/dev/null 2>&1; do
   sleep 1
 done
-# Роль: создаём только если нет; существующего владельца БД приводим в соответствие (пароль из .env).
+# Роль: создаём при отсутствии, иначе сверяем пароль с .env (источник истины приложения);
+# владелец БД приводится в соответствие через ALTER DATABASE.
 _run_psql() {
   # Без shell-интерполяции пароля: значения через psql-vars, идентификаторы через format(%I/%L).
   runuser -u postgres -- psql -v ON_ERROR_STOP=1 "$@"
@@ -339,16 +340,23 @@ _run_psql() {
 if ! _run_psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = '${PG_USER}'" | grep -q 1; then
   # Пароль — строковый литерал (:'db_pass' корректно: psql квотирует значение как SQL-строку, не имя).
   # Имя роли — идентификатор (не строка): :db_user bare (без :'...'); значение из -v подставляется как есть.
+  # Значения передаются ТОЛЬКО через -v; строки \set внутрь heredoc НЕ добавляем: psql-интерполяция
+  # \set раскрывает собственный аргумент, и \set db_pass :'db_pass' добавлял бы слой квотирования
+  # поверх уже процитированного :'db_pass' значения — роль получила бы пароль 'X' (с дословными
+  # кавычками) вместо X из .env (факт: первый реальный прогон — migrate "password authentication
+  # failed for user worksafe").
   _run_psql -v db_user="${PG_USER}" -v db_pass="$(grep '^DB_PASSWORD=' "${DEPLOY_ENV_FILE}" | cut -d= -f2-)" <<'SQL'
-\set db_user :db_user
-\set db_pass :'db_pass'
 CREATE USER :db_user WITH PASSWORD :'db_pass';
 SQL
+else
+  # Роль уже существует — сверяем пароль с .env: иначе роль со старым/иным паролем ломает migrate
+  # с "password authentication failed" и повторный прогон её не чинит (факт: роль была создана
+  # старой-версией скрипта с двойной квотой пароля через \set).
+  _run_psql -v db_user="${PG_USER}" -v db_pass="$(grep '^DB_PASSWORD=' "${DEPLOY_ENV_FILE}" | cut -d= -f2-)" \
+    -c "ALTER ROLE :db_user PASSWORD :'db_pass'"
 fi
 if ! _run_psql -tAc "SELECT 1 FROM pg_database WHERE datname = '${PG_DB}'" | grep -q 1; then
   _run_psql -v db_name="${PG_DB}" -v db_user="${PG_USER}" <<'SQL'
-\set db_name :db_name
-\set db_user :db_user
 CREATE DATABASE :db_name OWNER :db_user;
 SQL
 else
@@ -357,8 +365,6 @@ else
   # ALTER DATABASE 'worksafecenter' — syntax error at or near ''worksafecenter'', как в логе 13:56).
   # -v передаёт значение, bash heredoc 'SQL' НЕ интерполирует — никакой ручной квоты имени.
   _run_psql -v db_name="${PG_DB}" -v db_user="${PG_USER}" <<'SQL'
-\set db_name :db_name
-\set db_user :db_user
 ALTER DATABASE :db_name OWNER TO :db_user;
 SQL
 fi
