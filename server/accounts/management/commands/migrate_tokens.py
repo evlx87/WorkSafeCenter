@@ -10,8 +10,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         profiles = UserProfile.objects.exclude(
-            auth_token_hash__isnull=True).exclude(
-            auth_token_hash='')
+            auth_token_hash__isnull=True
+        ).exclude(auth_token_hash='')
 
         migrated = 0
         skipped = 0
@@ -21,7 +21,8 @@ class Command(BaseCommand):
 
             # Пропускаем уже захэшированные токены (проверяем длину SHA-256)
             if len(token) == 64 and all(
-                    c in '0123456789abcdef' for c in token.lower()):
+                c in '0123456789abcdef' for c in token.lower()
+            ):
                 skipped += 1
                 continue
 
@@ -30,10 +31,14 @@ class Command(BaseCommand):
             profile.auth_token_hash = token_hash
             profile.save()
             migrated += 1
+            username = profile.user.username
             self.stdout.write(
-                f'✅ Хэширован токен для пользователя: {
-                    profile.user.username}')
+                f'✅ Хэширован токен для пользователя: {username}'
+            )
 
         self.stdout.write(
             self.style.SUCCESS(
-                f'Миграция завершена: {migrated} токенов обработано, {skipped} пропущено (уже хэшированы)'))
+                f'Миграция завершена: {migrated} токенов обработано, '
+                f'{skipped} пропущено (уже хэшированы)'
+            )
+        )
