@@ -352,8 +352,12 @@ else
   # Роль уже существует — сверяем пароль с .env: иначе роль со старым/иным паролем ломает migrate
   # с "password authentication failed" и повторный прогон её не чинит (факт: роль была создана
   # старой-версией скрипта с двойной квотой пароля через \set).
-  _run_psql -v db_user="${PG_USER}" -v db_pass="$(grep '^DB_PASSWORD=' "${DEPLOY_ENV_FILE}" | cut -d= -f2-)" \
-    -c "ALTER ROLE :db_user PASSWORD :'db_pass'"
+  # ALTER ROLE отправляем heredoc-ом (stdin), НЕ через -c: psql НЕ интерполирует psql-переменные
+  # в -c строках (факт: прогон 8b82eda — запрос ушёл дословно и "syntax error at or near :"),
+  # а в stdin-запросах интерполяция работает (тем же путём корректно создан :db_user).
+  _run_psql -v db_user="${PG_USER}" -v db_pass="$(grep '^DB_PASSWORD=' "${DEPLOY_ENV_FILE}" | cut -d= -f2-)" <<'SQL'
+ALTER ROLE :db_user PASSWORD :'db_pass';
+SQL
 fi
 if ! _run_psql -tAc "SELECT 1 FROM pg_database WHERE datname = '${PG_DB}'" | grep -q 1; then
   _run_psql -v db_name="${PG_DB}" -v db_user="${PG_USER}" <<'SQL'
